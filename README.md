@@ -1,0 +1,32 @@
+# IG Carousel Studio
+
+Build Instagram carousel frames in the browser, then export numbered, lossless PNGs.
+Use at [https://kwtzaugust.github.io/ig-carousel-studio/](https://kwtzaugust.github.io/ig-carousel-studio/).
+For offline/local use, download the `index.html` file and open it with any browser on your device.
+
+## What can I do?
+
+- Add frames from six layouts:
+  - **A** — full-frame photo
+  - **B** — top and bottom
+  - **C** — top, middle, and bottom
+  - **D** — background with an adjustable foreground overlay
+  - **E** — one wide panorama sliced into two frames
+  - **F** — blank matte
+- Drop or select photos inside slots.
+- Pan, zoom, replace, clear, or center-fit each photo.
+- Resize and style Layout D overlays.
+- Switch, duplicate, move, or delete frame blocks.
+- Move or swap photos across slots with **Organize images**.
+- Choose 4:5, 3:4, or 9:16 frames, 1× or 2× resolution, matte gaps, colors, and borders.
+- Export all frames as a numbered PNG ZIP or open a gallery to save images individually.
+
+## Tips
+
+- **Drag** a frame card to reorder it.
+- **Drag** inside a photo to pan; use the mouse wheel or trackpad to zoom.
+- **Double-click** a photo to recenter and reset zoom.
+- Use **Settings** for output format, resolution, matte color, and gaps.
+- Frame E automatically exports as two numbered frames.
+
+Photos stay in the browser and are not uploaded.
