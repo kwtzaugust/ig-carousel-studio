@@ -69,6 +69,33 @@
     .slot-active-ring {
       box-shadow: inset 0 0 0 2px #6366f1, 0 0 0 1px rgba(99, 102, 241, 0.4);
     }
+    .slot-organize-source::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      border: 3px solid #fde047;
+      box-shadow: inset 0 0 12px 3px rgba(253, 224, 71, 0.55);
+      pointer-events: none;
+      animation: organize-source-glow 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes organize-source-glow {
+      from {
+        border-color: #fde047;
+        box-shadow: inset 0 0 10px 2px rgba(253, 224, 71, 0.5);
+      }
+      to {
+        border-color: #facc15;
+        box-shadow: inset 0 0 26px 8px rgba(250, 204, 21, 0.85);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slot-organize-source::after {
+        animation: none;
+        border-color: #facc15;
+        box-shadow: inset 0 0 20px 6px rgba(250, 204, 21, 0.75);
+      }
+    }
     .card-drag-over {
       outline: 2px dashed #818cf8;
       outline-offset: 6px;
@@ -897,6 +924,9 @@
           slotEl.style.width = `${ slotRect.w * pScale }px`;
           slotEl.style.height = `${ slotRect.h * pScale }px`;
           slotEl.style.zIndex = slotRect.zIndex || 1;
+          if (isSelected && state.organizeMode) {
+            slotEl.classList.add('slot-organize-source');
+          }
 
           // Apply Optional Shadow & Border for Template D Foreground Overlay
           if (slotRect.isOverlay && slotData) {
