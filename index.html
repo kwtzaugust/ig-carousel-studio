@@ -201,13 +201,6 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-between gap-2">
-              <label for="globalBgInput" class="text-xs text-zinc-400">Default Matte Color</label>
-              <div class="flex items-center gap-2">
-                <span id="globalBgHex" class="text-[11px] font-mono text-zinc-400">#FFFFFF</span>
-                <input id="globalBgInput" type="color" value="#ffffff" class="w-6 h-6 rounded cursor-pointer bg-transparent border border-studio-700" />
-              </div>
-            </div>
           </div>
 
           <!-- Layout D Default Settings -->
@@ -246,6 +239,22 @@
                 <span>Matte Border</span>
               </label>
             </div>
+          </div>
+
+          <!-- Advanced Settings -->
+          <div class="border-t border-studio-800 pt-3 space-y-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Advanced</span>
+            <div class="flex items-center justify-between gap-2">
+              <label for="globalBgInput" class="text-xs text-zinc-400">Default Matte Color</label>
+              <div class="flex items-center gap-2">
+                <span id="globalBgHex" class="text-[11px] font-mono text-zinc-400">#000000</span>
+                <input id="globalBgInput" type="color" value="#000000" class="w-6 h-6 rounded cursor-pointer bg-transparent border border-studio-700" />
+              </div>
+            </div>
+            <label class="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+              <input id="showFrameColorPicker" type="checkbox" class="rounded border-studio-700 text-indigo-600 focus:ring-indigo-500" />
+              <span>Show per-frame matte color picker</span>
+            </label>
           </div>
         </div>
       </div>
@@ -515,7 +524,8 @@
       frameHeight: 1350,        // 1350 (4:5), 1440 (3:4), or 1920 (9:16)
       exportScale: 1,           // 1 (1080px wide) or 2 (2160px Retina)
       slotGap: 0,               // 0px to 40px padding/gap
-      defaultBgColor: '#ffffff',
+      defaultBgColor: '#000000',
+      showFrameColorPicker: false,
       // Layout D Foreground Overlay Defaults (4:5 aspect ratio = 680x850)
       defaultOverlayW: 680,
       defaultOverlayH: 850,
@@ -864,7 +874,7 @@
           block.bgColor = e.target.value;
           stage.style.backgroundColor = block.bgColor;
         });
-        controls.appendChild(colorInput);
+        if (state.showFrameColorPicker) controls.appendChild(colorInput);
 
         // Move Left Button
         const leftBtn = document.createElement('button');
@@ -1664,7 +1674,7 @@
       ctx.imageSmoothingQuality = 'high';
 
       // Fill background matte
-      ctx.fillStyle = block.bgColor || '#ffffff';
+      ctx.fillStyle = block.bgColor || '#000000';
       ctx.fillRect(0, 0, workCanvas.width, workCanvas.height);
 
       // Draw each photo slot in z-index order
@@ -1713,7 +1723,7 @@
         if (slotRect.isOverlay && slotData.overlayBorder) {
           ctx.save();
           ctx.lineWidth = 12 * scale;
-          ctx.strokeStyle = block.bgColor || '#ffffff';
+          ctx.strokeStyle = block.bgColor || '#000000';
           ctx.strokeRect(sx, sy, sw, sh);
           ctx.restore();
         }
@@ -2033,6 +2043,11 @@
           b.bgColor = newColor;
         });
         state.defaultBgColor = newColor;
+        renderWorkspace();
+      });
+
+      document.getElementById('showFrameColorPicker').addEventListener('change', (e) => {
+        state.showFrameColorPicker = e.target.checked;
         renderWorkspace();
       });
 
