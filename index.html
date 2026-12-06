@@ -111,6 +111,10 @@
 
     <!-- Right Controls: Settings Popover & Single Export Dropdown -->
     <div class="flex items-center gap-2.5 shrink-0">
+      <button id="organizeModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition">
+        Organize images
+      </button>
+
       <!-- Settings Popover Wrapper -->
       <div class="relative" id="settingsDropdownWrap">
         <button id="settingsBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 flex items-center gap-1.5 transition">
@@ -385,7 +389,7 @@
     <div class="flex items-center gap-3">
       <span id="sequenceSummaryText" class="font-mono text-zinc-300">5 Export Frames • 4 Blocks</span>
       <span class="hidden md:inline text-zinc-600">|</span>
-      <span class="hidden md:inline text-[11px] text-zinc-400">
+      <span id="workspaceTip" class="hidden md:inline text-[11px] text-zinc-400">
         Tip: Drop photos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.
       </span>
     </div>
@@ -437,6 +441,8 @@
       previewScale: 0.28,       // UI workspace scale factor
       blocks: [],               // Ordered array of FrameBlock items
       activeSelection: null,    // { blockId, slotKey }
+      organizeMode: false,
+      organizeSource: null,      // { blockId, slotKey }
       draggedBlockIndex: null   // For reordering blocks via HTML5 drag-and-drop
     };
 
@@ -628,6 +634,7 @@
      * 4. IMAGE LOADING HELPER (ZERO COMPRESSION)
      ***************************************************************************/
     function loadImageintoSlot(blockId, slotKey, fileOrUrl, displayName = 'Photo') {
+      if (state.organizeMode) return Promise.resolve(false);
       const block = state.blocks.find(b => b.id === blockId);
       if (!block || !block.slots[slotKey]) return Promise.resolve();
 
@@ -871,13 +878,18 @@
         const slotRects = getTemplateSlotRects(block, state.frameHeight, state.slotGap);
         slotRects.forEach(slotRect => {
           const slotData = block.slots[slotRect.key];
-          const isSelected = state.activeSelection &&
-            state.activeSelection.blockId === block.id &&
-            state.activeSelection.slotKey === slotRect.key;
+          const selection = state.organizeMode ? state.organizeSource : state.activeSelection;
+          const isSelected = selection &&
+            selection.blockId === block.id &&
+            selection.slotKey === slotRect.key;
 
           const slotEl = document.createElement('div');
+          slotEl.dataset.blockId = block.id;
+          slotEl.dataset.slotKey = slotRect.key;
           slotEl.className = `absolute overflow-hidden transition-shadow ${
-            slotData && slotData.objectUrl ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer slot-empty-pattern bg-studio-900/85 hover:bg-studio-850/90'
+            slotData && slotData.objectUrl
+              ? (state.organizeMode ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing')
+              : 'cursor-pointer slot-empty-pattern bg-studio-900/85 hover:bg-studio-850/90'
           } ${isSelected ? 'slot-active-ring' : 'ring-1 ring-black/20'}`;
 
           slotEl.style.left = `${ slotRect.x * pScale }px`;
@@ -913,6 +925,7 @@
             if (state.draggedBlockIndex !== null) return;
             e.preventDefault();
             e.stopPropagation();
+            if (state.organizeMode) return;
             const files = e.dataTransfer && e.dataTransfer.files;
             if (files && files.length > 0 && files[0].type.startsWith('image/')) {
               loadImageintoSlot(block.id, slotRect.key, files[0]);
@@ -946,6 +959,11 @@
             slotEl.addEventListener('pointerdown', (e) => {
               if (e.button !== 0 || e.target.dataset.resizeHandle) return;
               e.stopPropagation();
+              if (state.organizeMode) {
+                e.preventDefault();
+                handleOrganizeSlotClick(block.id, slotRect.key);
+                return;
+              }
               state.activeSelection = { blockId: block.id, slotKey: slotRect.key };
               updateInspectorHud();
 
@@ -990,6 +1008,7 @@
             slotEl.addEventListener('dblclick', (e) => {
               if (e.target.dataset.resizeHandle) return;
               e.stopPropagation();
+              if (state.organizeMode) return;
               slotData.zoom = 1.0;
               slotData.panX = 0;
               slotData.panY = 0;
@@ -1001,6 +1020,7 @@
             slotEl.addEventListener('wheel', (e) => {
               e.preventDefault();
               e.stopPropagation();
+              if (state.organizeMode) return;
               state.activeSelection = { blockId: block.id, slotKey: slotRect.key };
 
               // Normalize wheel delta across standard mouse wheels (deltaMode=1) and high-precision trackpads (deltaMode=0)
@@ -1047,6 +1067,10 @@
             slotEl.addEventListener('click', (e) => {
               if (e.target.dataset.resizeHandle) return;
               e.stopPropagation();
+              if (state.organizeMode) {
+                handleOrganizeSlotClick(block.id, slotRect.key);
+                return;
+              }
               state.activeSelection = { blockId: block.id, slotKey: slotRect.key };
               updateInspectorHud();
               triggerFileDialogForSlot(block.id, slotRect.key);
@@ -1054,7 +1078,7 @@
           }
 
           // Center-Anchored Interactive Resize Handle for Template D Foreground Box
-          if (slotRect.isOverlay && slotData) {
+          if (slotRect.isOverlay && slotData && !state.organizeMode) {
             const resizeHandle = document.createElement('div');
             resizeHandle.dataset.resizeHandle = 'true';
             resizeHandle.title = 'Drag to resize center-anchored overlay box';
@@ -1224,6 +1248,9 @@
       block.template = newTemplate;
       block.slots = updatedSlots;
       state.activeSelection = null;
+      if (state.organizeSource && state.organizeSource.blockId === blockId) {
+        state.organizeSource = null;
+      }
       renderWorkspace();
       updateInspectorHud();
     }
@@ -1254,12 +1281,16 @@
       if (state.activeSelection && state.activeSelection.blockId === removed.id) {
         state.activeSelection = null;
       }
+      if (state.organizeSource && state.organizeSource.blockId === removed.id) {
+        state.organizeSource = null;
+      }
       state.blocks.splice(index, 1);
       renderWorkspace();
       updateInspectorHud();
     }
 
     function triggerFileDialogForSlot(blockId, slotKey) {
+      if (state.organizeMode) return;
       const fileInput = document.getElementById('hiddenFileInput');
       fileInput.value = '';
       fileInput.onchange = (e) => {
@@ -1282,9 +1313,120 @@
       return { block, slot, slotRect };
     }
 
+    function setOrganizeMode(enabled) {
+      state.organizeMode = enabled;
+      state.organizeSource = null;
+      state.activeSelection = null;
+
+      const button = document.getElementById('organizeModeBtn');
+      button.setAttribute('aria-pressed', String(enabled));
+      button.textContent = enabled ? 'Exit organize' : 'Organize images';
+      button.className = enabled
+        ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition';
+      document.getElementById('workspaceTip').textContent = enabled
+        ? 'Organize mode: select an image, then a destination to move or swap it. Delete removes the selected image.'
+        : 'Tip: Drop photos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.';
+
+      renderWorkspace();
+      updateInspectorHud();
+    }
+
+    function setSlotImagePayload(slot, payload) {
+      slot.objectUrl = payload ? payload.objectUrl : null;
+      slot.fileName = payload ? payload.fileName : null;
+      slot.naturalWidth = payload ? payload.naturalWidth : 0;
+      slot.naturalHeight = payload ? payload.naturalHeight : 0;
+      slot.zoom = payload ? payload.zoom : 1.0;
+      slot.panX = payload ? payload.panX : 0;
+      slot.panY = payload ? payload.panY : 0;
+    }
+
+    function handleOrganizeSlotClick(blockId, slotKey) {
+      const block = state.blocks.find(item => item.id === blockId);
+      const target = block && block.slots[slotKey];
+      if (!target) return;
+
+      if (!state.organizeSource) {
+        if (!target.objectUrl) return;
+        state.organizeSource = { blockId, slotKey };
+        state.activeSelection = { blockId, slotKey };
+        renderWorkspace();
+        updateInspectorHud();
+        return;
+      }
+
+      const sourceSelection = state.organizeSource;
+      if (sourceSelection.blockId === blockId && sourceSelection.slotKey === slotKey) {
+        state.organizeSource = null;
+        state.activeSelection = null;
+        renderWorkspace();
+        updateInspectorHud();
+        return;
+      }
+
+      const sourceBlock = state.blocks.find(item => item.id === sourceSelection.blockId);
+      const source = sourceBlock && sourceBlock.slots[sourceSelection.slotKey];
+      if (!source || !source.objectUrl) {
+        state.organizeSource = null;
+        state.activeSelection = null;
+        renderWorkspace();
+        updateInspectorHud();
+        return;
+      }
+
+      const getImagePayload = (slot) => ({
+        objectUrl: slot.objectUrl,
+        fileName: slot.fileName,
+        naturalWidth: slot.naturalWidth,
+        naturalHeight: slot.naturalHeight,
+        zoom: slot.zoom,
+        panX: slot.panX,
+        panY: slot.panY
+      });
+
+      const sourcePayload = getImagePayload(source);
+      const targetPayload = target.objectUrl ? getImagePayload(target) : null;
+      setSlotImagePayload(target, sourcePayload);
+      setSlotImagePayload(source, targetPayload);
+
+      state.organizeSource = null;
+      state.activeSelection = null;
+      renderWorkspace();
+      updateInspectorHud();
+    }
+
     function updateInspectorHud() {
       const hud = document.getElementById('slotInspectorHud');
       const ctx = getActiveSlotContext();
+      const organizeMode = state.organizeMode;
+
+      const photoScaleControls = document.getElementById('photoScaleControls');
+      const photoActionButtons = document.getElementById('photoActionButtons');
+      const overlayWrap = document.getElementById('overlayToggleWrap');
+      const resetFitBtn = document.getElementById('resetSlotFitBtn');
+      const replaceBtn = document.getElementById('replaceSlotPhotoBtn');
+      const clearBtn = document.getElementById('clearSlotPhotoBtn');
+
+      if (organizeMode) {
+        hud.classList.remove('hidden');
+        hud.classList.add('flex');
+        document.getElementById('activeSlotTitle').textContent = ctx && ctx.slot.objectUrl
+          ? 'Image selected • choose a destination or delete'
+          : 'Organize images • select an image, then a destination';
+        photoScaleControls.classList.add('hidden');
+        photoScaleControls.classList.remove('flex');
+        overlayWrap.classList.add('hidden');
+        overlayWrap.classList.remove('flex');
+
+        const hasPhoto = Boolean(ctx && ctx.slot.objectUrl);
+        photoActionButtons.classList.toggle('hidden', !hasPhoto);
+        photoActionButtons.classList.toggle('flex', hasPhoto);
+        resetFitBtn.classList.add('hidden');
+        replaceBtn.classList.add('hidden');
+        clearBtn.textContent = 'Delete';
+        return;
+      }
 
       // Show HUD if slot has an image OR if it is Template D's resizable overlay slot
       const isOverlaySlot = Boolean(ctx && ctx.slotRect && ctx.slotRect.isOverlay);
@@ -1298,13 +1440,13 @@
 
       hud.classList.remove('hidden');
       hud.classList.add('flex');
+      resetFitBtn.classList.remove('hidden');
+      replaceBtn.classList.remove('hidden');
+      clearBtn.textContent = 'Clear';
 
       document.getElementById('activeSlotTitle').textContent = `Tpl ${ctx.block.template} • ${ctx.slotRect ? ctx.slotRect.label : ctx.slot.key}`;
 
       // Photo Scale & Action Buttons visibility
-      const photoScaleControls = document.getElementById('photoScaleControls');
-      const photoActionButtons = document.getElementById('photoActionButtons');
-
       if (hasPhoto) {
         photoScaleControls.classList.remove('hidden');
         photoScaleControls.classList.add('flex');
@@ -1323,7 +1465,6 @@
       }
 
       // Show Overlay Box Size, Lock Aspect, Shadow & Border controls when Template D Foreground slot is active
-      const overlayWrap = document.getElementById('overlayToggleWrap');
       if (isOverlaySlot) {
         overlayWrap.classList.remove('hidden');
         overlayWrap.classList.add('flex');
@@ -1671,6 +1812,7 @@
         createFrameBlock('D')  // Frame 05: BG + Overlay
       ];
       state.activeSelection = null;
+      state.organizeSource = null;
       renderWorkspace();
       updateInspectorHud();
     }
@@ -1683,6 +1825,19 @@
       const settingsMenu = document.getElementById('settingsMenu');
       const exportMenuBtn = document.getElementById('exportMenuBtn');
       const exportDropdownMenu = document.getElementById('exportDropdownMenu');
+
+      document.getElementById('organizeModeBtn').addEventListener('click', () => {
+        setOrganizeMode(!state.organizeMode);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.organizeMode && state.organizeSource) {
+          state.organizeSource = null;
+          state.activeSelection = null;
+          renderWorkspace();
+          updateInspectorHud();
+        }
+      });
 
       settingsBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1903,6 +2058,15 @@
       document.getElementById('clearSlotPhotoBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
+        if (state.organizeMode) {
+          if (!ctx.slot.objectUrl) return;
+          setSlotImagePayload(ctx.slot, null);
+          state.organizeSource = null;
+          state.activeSelection = null;
+          renderWorkspace();
+          updateInspectorHud();
+          return;
+        }
         ctx.slot.objectUrl = null;
         ctx.slot.fileName = null;
         ctx.slot.zoom = 1.0;
@@ -1939,6 +2103,7 @@
       document.getElementById('workspaceContainer').addEventListener('click', (e) => {
         if (e.target.id === 'workspaceContainer' || e.target.id === 'carouselStrip') {
           state.activeSelection = null;
+          if (state.organizeMode) state.organizeSource = null;
           renderWorkspace();
           updateInspectorHud();
         }
