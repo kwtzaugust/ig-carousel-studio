@@ -195,7 +195,7 @@
             </div>
           </div>
 
-          <!-- Template D Default Settings -->
+          <!-- Layout D Default Settings -->
           <div class="border-t border-studio-800 pt-3 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Layout D Overlay Defaults</span>
@@ -270,7 +270,7 @@
     </div>
   </header>
 
-  <!-- SECONDARY BAR: TEMPLATE ADDER (A to F) & CONTEXTUAL ACTIVE SLOT INSPECTOR -->
+  <!-- SECONDARY BAR: LAYOUT ADDER (A to F) & CONTEXTUAL ACTIVE SLOT INSPECTOR -->
   <div class="min-h-16 bg-studio-900/75 border-b border-studio-800 px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 backdrop-blur-md">
     <!-- Layout Adder Buttons Ordered Simple -> Complex, Blank Matte Last (A, B, C, D, E, F) -->
     <div class="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
@@ -362,7 +362,7 @@
         <span id="activeZoomLabel" class="text-xs font-mono text-zinc-200 w-11 text-right">1.00×</span>
       </div>
 
-      <!-- Template D Center-Anchored Foreground Box Size & Style Controls -->
+      <!-- Layout D Center-Anchored Foreground Box Size & Style Controls -->
       <div id="overlayToggleWrap" class="hidden items-center gap-2 border-l border-studio-800 pl-2.5">
         <span class="text-[11px] text-zinc-400">Box</span>
         <input id="activeOverlayWInput" type="number" min="160" max="1080" step="10" class="w-14 bg-studio-850 text-xs font-mono text-zinc-100 px-1.5 py-0.5 rounded border border-studio-700 focus:outline-none focus:border-indigo-500" title="Foreground Box Width (px)" />
@@ -459,7 +459,7 @@
       exportScale: 1,           // 1 (1080px wide) or 2 (2160px Retina)
       slotGap: 0,               // 0px to 40px padding/gap
       defaultBgColor: '#ffffff',
-      // Template D Foreground Overlay Defaults (4:5 aspect ratio = 680x850)
+      // Layout D Foreground Overlay Defaults (4:5 aspect ratio = 680x850)
       defaultOverlayW: 680,
       defaultOverlayH: 850,
       defaultOverlayLockAspect: true,
@@ -569,7 +569,7 @@
       };
     }
 
-    // Center-anchored resize helper for Template D foreground slot
+    // Center-anchored resize helper for Layout D foreground slot
     function applyOverlayDimensions(slotData, targetW, targetH, editedAxis = 'w') {
       const maxW = BASE_FRAME_WIDTH;
       const maxH = state.frameHeight;
@@ -873,7 +873,7 @@
         stage.style.height = `${displayH}px`;
         stage.style.backgroundColor = block.bgColor;
 
-        // Template F: Blank Matte Frame interactive swatches overlay
+        // Layout F: Blank Matte Frame interactive swatches overlay
         if (block.template === 'F') {
           const blankOverlay = document.createElement('div');
           blankOverlay.className = 'absolute inset-0 flex flex-col items-center justify-center p-4 text-center opacity-0 hover:opacity-100 transition-opacity bg-black/35 backdrop-blur-[1px]';
@@ -928,7 +928,7 @@
             slotEl.classList.add('slot-organize-source');
           }
 
-          // Apply Optional Shadow & Border for Template D Foreground Overlay
+          // Apply Optional Shadow & Border for Layout D Foreground Overlay
           if (slotRect.isOverlay && slotData) {
             if (slotData.overlayShadow) {
               slotEl.style.boxShadow = isSelected
@@ -1107,7 +1107,7 @@
             });
           }
 
-          // Center-Anchored Interactive Resize Handle for Template D Foreground Box
+          // Center-Anchored Interactive Resize Handle for Layout D Foreground Box
           if (slotRect.isOverlay && slotData && !state.organizeMode) {
             const resizeHandle = document.createElement('div');
             resizeHandle.dataset.resizeHandle = 'true';
@@ -1188,7 +1188,7 @@
           stage.appendChild(slotEl);
         });
 
-        // Template E Seam Indicator Line at x = 1080px
+        // Layout E Seam Indicator Line at x = 1080px
         if (isPanorama) {
           const seamLine = document.createElement('div');
           seamLine.className = 'absolute top-0 bottom-0 pointer-events-none z-20 border-l-2 border-dashed border-indigo-400/80 flex flex-col items-center justify-between py-2';
@@ -1458,7 +1458,7 @@
         return;
       }
 
-      // Show HUD if slot has an image OR if it is Template D's resizable overlay slot
+      // Show HUD if slot has an image OR if it is Layout D's resizable overlay slot
       const isOverlaySlot = Boolean(ctx && ctx.slotRect && ctx.slotRect.isOverlay);
       const hasPhoto = Boolean(ctx && ctx.slot && ctx.slot.objectUrl);
 
@@ -1494,7 +1494,7 @@
         photoActionButtons.classList.remove('flex');
       }
 
-      // Show Overlay Box Size, Lock Aspect, Shadow & Border controls when Template D Foreground slot is active
+      // Show Overlay Box Size, Lock Aspect, Shadow & Border controls when Layout D Foreground slot is active
       if (isOverlaySlot) {
         overlayWrap.classList.remove('hidden');
         overlayWrap.classList.add('flex');
@@ -1529,7 +1529,7 @@
     /***************************************************************************
      * 7. OFFSCREEN sRGB HTML5 CANVAS LOSSLESS PNG EXPORTER
      *    Renders each frame at 1x (1080w) or 2x (2160w) with 0 compression,
-     *    slicing Template E cleanly into two sequential frames.
+     *    slicing Layout E cleanly into two sequential frames.
      ***************************************************************************/
     async function ensureImageLoaded(objectUrl) {
       if (imageElementCache.has(objectUrl)) {
@@ -1590,7 +1590,7 @@
         const sw = slotRect.w * scale;
         const sh = slotRect.h * scale;
 
-        // Optional drop shadow for Template D overlay slot
+        // Optional drop shadow for Layout D overlay slot
         if (slotRect.isOverlay && slotData.overlayShadow) {
           ctx.save();
           ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
@@ -1615,7 +1615,7 @@
         ctx.drawImage(img, imgDrawX, imgDrawY, imgDrawW, imgDrawH);
         ctx.restore();
 
-        // Optional border for Template D overlay slot
+        // Optional border for Layout D overlay slot
         if (slotRect.isOverlay && slotData.overlayBorder) {
           ctx.save();
           ctx.lineWidth = 12 * scale;
@@ -1631,7 +1631,7 @@
         return [blob];
       }
 
-      // If Template E (2-Frame Panorama), slice into left (Frame N) and right (Frame N+1)
+      // If Layout E (2-Frame Panorama), slice into left (Frame N) and right (Frame N+1)
       const singleOutW = BASE_FRAME_WIDTH * scale;
       const singleOutH = fullBaseH * scale;
       const blobs = [];
@@ -1921,7 +1921,7 @@
         renderWorkspace();
       });
 
-      // Template D Defaults in Settings Menu
+      // Layout D Defaults in Settings Menu
       const defaultTplDW = document.getElementById('defaultTplDW');
       const defaultTplDH = document.getElementById('defaultTplDH');
       const defaultTplDLock = document.getElementById('defaultTplDLock');
@@ -1948,7 +1948,7 @@
         defaultTplDW.value = w;
         defaultTplDH.value = h;
 
-        // Also update existing Template D blocks
+        // Also update existing Layout D blocks
         state.blocks.forEach(b => {
           if (b.template === 'D' && b.slots.fg) {
             b.slots.fg.customW = w;
@@ -2016,7 +2016,7 @@
         renderWorkspace();
       });
 
-      // Active Template D Foreground Box Pixel Width / Height / Lock Aspect Controls
+      // Active Layout D Foreground Box Pixel Width / Height / Lock Aspect Controls
       document.getElementById('activeOverlayWInput').addEventListener('input', (e) => {
         const ctx = getActiveSlotContext();
         if (!ctx || !ctx.slotRect || !ctx.slotRect.isOverlay) return;
@@ -2051,7 +2051,7 @@
         updateInspectorHud();
       });
 
-      // Template D Overlay Shadow & Border Toggles
+      // Layout D Overlay Shadow & Border Toggles
       document.getElementById('toggleOverlayShadowBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
