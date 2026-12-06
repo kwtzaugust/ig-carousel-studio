@@ -100,6 +100,16 @@
       outline: 2px dashed #818cf8;
       outline-offset: 6px;
     }
+    .guide-highlight {
+      outline: 2px solid #a5b4fc !important;
+      outline-offset: 4px;
+      box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.2) !important;
+      z-index: 25;
+    }
+    .guide-highlight[data-guide-target="slot"] {
+      outline: none !important;
+      box-shadow: inset 0 0 0 3px #a5b4fc !important;
+    }
     input[type="range"] {
       accent-color: #6366f1;
     }
@@ -136,8 +146,11 @@
       </div>
     </div>
 
-    <!-- Right Controls: Settings Popover & Single Export Dropdown -->
+    <!-- Right Controls: Guide, Organize, Settings & Export -->
     <div class="flex items-center gap-2.5 shrink-0">
+      <button id="guideModeBtn" type="button" aria-expanded="false" aria-controls="guidePanel" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition">
+        Guide
+      </button>
       <button id="organizeModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition">
         Organize images
       </button>
@@ -273,7 +286,7 @@
   <!-- SECONDARY BAR: LAYOUT ADDER (A to F) & CONTEXTUAL ACTIVE SLOT INSPECTOR -->
   <div class="min-h-16 bg-studio-900/75 border-b border-studio-800 px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 backdrop-blur-md">
     <!-- Layout Adder Buttons Ordered Simple -> Complex, Blank Matte Last (A, B, C, D, E, F) -->
-    <div class="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
+    <div id="layoutAdder" class="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
       <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1 shrink-0">+ Add Frame:</span>
 
       <!-- Layout A: 1 Slot Full Frame -->
@@ -437,6 +450,25 @@
     </div>
   </footer>
 
+  <section id="guidePanel" role="dialog" aria-modal="false" aria-labelledby="guideTitle" class="hidden fixed bottom-16 right-4 z-40 w-[min(24rem,calc(100vw-2rem))] bg-studio-900 border border-indigo-400/40 rounded-2xl shadow-2xl p-4">
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p id="guideProgress" class="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">Guide • 1 of 4</p>
+        <h2 id="guideTitle" tabindex="-1" class="mt-1 text-sm font-semibold text-white">Add layout frames</h2>
+      </div>
+      <button id="guideCloseBtn" type="button" aria-label="Close guide" class="p-1 rounded-md text-zinc-400 hover:text-white hover:bg-studio-800 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <p id="guideDescription" class="mt-2 text-xs leading-relaxed text-zinc-300"></p>
+    <div class="mt-4 flex items-center justify-between">
+      <button id="guidePreviousBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition">Back</button>
+      <button id="guideNextBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Next</button>
+    </div>
+  </section>
+
   <!-- HIDDEN FILE INPUT FOR CLICK-TO-UPLOAD -->
   <input id="hiddenFileInput" type="file" accept="image/*" class="hidden" />
 
@@ -453,6 +485,29 @@
      ***************************************************************************/
     const BASE_FRAME_WIDTH = 1080;
     const MATTE_SWATCHES = ['#ffffff', '#09090b', '#f4f1ea', '#1e293b', '#fef2f2', '#eef2ff'];
+    const GUIDE_STEPS = [
+      {
+        title: 'Add layout frames',
+        description: 'Choose a layout from the Add Frame row to add it to your carousel. Each layout gives you a different arrangement of image slots.',
+        selector: '#layoutAdder'
+      },
+      {
+        title: 'Reorder frames',
+        description: 'Drag a frame number badge to reorder it, or use the left and right arrows on a frame. Layout E occupies two exported frames.',
+        selector: '[data-guide-target="reorder"]'
+      },
+      {
+        title: 'Add and reposition images',
+        description: 'Click an empty slot or drop in a photo. Drag a photo inside its slot to reposition it; scroll or pinch to zoom, and double-click to reset.',
+        selector: '[data-guide-target="slot"]'
+      },
+      {
+        title: 'Organize Mode',
+        description: 'Select Organize images, then click a photo and a destination slot to move or swap images. Select a photo and use Delete to remove it.',
+        selector: '#organizeModeBtn'
+      }
+    ];
+    let activeGuideStep = 0;
 
     const state = {
       frameHeight: 1350,        // 1350 (4:5), 1440 (3:4), or 1920 (9:16)
@@ -741,6 +796,7 @@
         // Left: Drag Handle + Sequential Frame Badge
         const badgeWrap = document.createElement('div');
         badgeWrap.className = 'flex items-center gap-1.5 cursor-grab active:cursor-grabbing bg-studio-900 border border-studio-800 px-2.5 py-1 rounded-lg shadow-sm';
+        badgeWrap.dataset.guideTarget = 'reorder';
         badgeWrap.draggable = true;
         badgeWrap.title = 'Drag to reorder this frame block';
 
@@ -911,6 +967,7 @@
             selection.slotKey === slotRect.key;
 
           const slotEl = document.createElement('div');
+          slotEl.dataset.guideTarget = 'slot';
           slotEl.dataset.blockId = block.id;
           slotEl.dataset.slotKey = slotRect.key;
           slotEl.className = `absolute overflow-hidden transition-shadow ${
@@ -1226,6 +1283,9 @@
       if (summaryEl) {
         summaryEl.textContent = `${totalExportFrames} Export Frame${totalExportFrames === 1 ? '' : 's'} • ${state.blocks.length} Block${state.blocks.length === 1 ? '' : 's'}`;
       }
+      if (!document.getElementById('guidePanel').classList.contains('hidden')) {
+        updateGuideStep();
+      }
     }
 
     /***************************************************************************
@@ -1360,6 +1420,38 @@
 
       renderWorkspace();
       updateInspectorHud();
+    }
+
+    function updateGuideStep() {
+      const step = GUIDE_STEPS[activeGuideStep];
+      document.querySelectorAll('.guide-highlight').forEach(el => el.classList.remove('guide-highlight'));
+      document.querySelectorAll(step.selector).forEach(el => el.classList.add('guide-highlight'));
+      document.getElementById('guideProgress').textContent = `Guide • ${activeGuideStep + 1} of ${GUIDE_STEPS.length}`;
+      document.getElementById('guideTitle').textContent = step.title;
+      document.getElementById('guideDescription').textContent = step.description;
+      document.getElementById('guidePreviousBtn').disabled = activeGuideStep === 0;
+      document.getElementById('guidePreviousBtn').classList.toggle('opacity-40', activeGuideStep === 0);
+      document.getElementById('guideNextBtn').textContent = activeGuideStep === GUIDE_STEPS.length - 1 ? 'Done' : 'Next';
+    }
+
+    function openGuide() {
+      const panel = document.getElementById('guidePanel');
+      if (!panel.classList.contains('hidden')) {
+        closeGuide();
+        return;
+      }
+      activeGuideStep = 0;
+      panel.classList.remove('hidden');
+      document.getElementById('guideModeBtn').setAttribute('aria-expanded', 'true');
+      updateGuideStep();
+      document.getElementById('guideTitle').focus();
+    }
+
+    function closeGuide() {
+      document.getElementById('guidePanel').classList.add('hidden');
+      document.getElementById('guideModeBtn').setAttribute('aria-expanded', 'false');
+      document.querySelectorAll('.guide-highlight').forEach(el => el.classList.remove('guide-highlight'));
+      document.getElementById('guideModeBtn').focus();
     }
 
     function setSlotImagePayload(slot, payload) {
@@ -1860,7 +1952,28 @@
         setOrganizeMode(!state.organizeMode);
       });
 
+      document.getElementById('guideModeBtn').addEventListener('click', openGuide);
+      document.getElementById('guideCloseBtn').addEventListener('click', closeGuide);
+      document.getElementById('guidePreviousBtn').addEventListener('click', () => {
+        if (activeGuideStep > 0) {
+          activeGuideStep -= 1;
+          updateGuideStep();
+        }
+      });
+      document.getElementById('guideNextBtn').addEventListener('click', () => {
+        if (activeGuideStep === GUIDE_STEPS.length - 1) {
+          closeGuide();
+        } else {
+          activeGuideStep += 1;
+          updateGuideStep();
+        }
+      });
+
       document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !document.getElementById('guidePanel').classList.contains('hidden')) {
+          closeGuide();
+          return;
+        }
         if (e.key === 'Escape' && state.organizeMode && state.organizeSource) {
           state.organizeSource = null;
           state.activeSelection = null;
