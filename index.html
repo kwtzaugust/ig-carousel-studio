@@ -148,11 +148,13 @@
 
     <!-- Right Controls: Guide, Organize, Settings & Export -->
     <div class="flex items-center gap-2.5 shrink-0">
-      <button id="guideModeBtn" type="button" aria-expanded="false" aria-controls="guidePanel" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition">
-        Guide
+      <button id="guideModeBtn" type="button" aria-expanded="false" aria-controls="guidePanel" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition flex items-center gap-1.5">
+        <span aria-hidden="true">🧭</span>
+        <span>Guide</span>
       </button>
-      <button id="organizeModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition">
-        Organize images
+      <button id="organizeModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
+        <span aria-hidden="true">🔀</span>
+        <span id="organizeModeLabel">Organize images</span>
       </button>
 
       <!-- Settings Popover Wrapper -->
@@ -1410,10 +1412,10 @@
 
       const button = document.getElementById('organizeModeBtn');
       button.setAttribute('aria-pressed', String(enabled));
-      button.textContent = enabled ? 'Exit organize' : 'Organize images';
+      document.getElementById('organizeModeLabel').textContent = enabled ? 'Exit organize' : 'Organize images';
       button.className = enabled
-        ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition'
-        : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition';
+        ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition flex items-center gap-1.5'
+        : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5';
       document.getElementById('workspaceTip').textContent = enabled
         ? 'Organize mode: select an image, then a destination to move or swap it. Delete removes the selected image.'
         : 'Tip: Drop photos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.';
