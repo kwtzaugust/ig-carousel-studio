@@ -19,6 +19,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Switch, duplicate, move, or delete frame blocks.
 - Move or swap photos across slots with **Organize images**.
 - See the full frame sequence in the floating minimap and drag its viewport to scroll quickly.
+- Adjust **Canvas Zoom** to see more of the composition while keeping a consistent frame gap; configure the gap in **Settings → Inter-Frame Gap**.
 - Undo and redo edits with the toolbar buttons or keyboard shortcuts.
 - Use **Guide** for a step-by-step introduction to layouts, frame ordering, image placement, and Organize Mode.
 - Choose 4:5, 3:4, or 9:16 frames, 1× or 2× resolution, matte gaps, colors, and borders.
@@ -31,7 +32,8 @@ For offline/local use, download the `index.html` file and open it with any brows
 - **Drag** inside a photo to pan; use the mouse wheel or trackpad to zoom.
 - **Double-click** a photo to recenter and reset zoom.
 - Use **Undo** / **Redo** or **⌘Z** / **⌘⇧Z** (Mac), **Ctrl+Z** / **Ctrl+Y** (Windows/Linux) to step through edits.
-- Use **Settings** for output format, resolution, matte color, and gaps.
+- Use **Settings** for output format, resolution, matte color, slot gaps, and inter-frame spacing.
+- At smaller canvas zoom levels, less-used frame toolbar controls move into the **More frame settings** menu above the frame.
 - Pano automatically exports as two numbered frames.
 
 Photos stay in the browser and are not uploaded.

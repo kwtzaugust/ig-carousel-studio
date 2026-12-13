@@ -135,6 +135,35 @@
     .gallery-label { padding: 12px; display: flex; justify-content: space-between; font-size: 0.75rem; color: #a1a1aa; font-family: monospace; }
     .frame-num { font-weight: 600; color: #e4e4e7; }
     .frame-res { color: #71717a; }
+    .frame-toolbar-option[hidden] { display: none; }
+    .frame-toolbar-menu {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 6px);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: max-content;
+      min-width: 180px;
+      max-width: min(20rem, calc(100vw - 2rem));
+      max-height: min(60vh, 20rem);
+      overflow-y: auto;
+      padding: 6px;
+      border: 1px solid #32323a;
+      border-radius: 10px;
+      background: #121215;
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.45);
+    }
+    .frame-toolbar-menu[hidden] { display: none; }
+    .frame-toolbar-menu .frame-toolbar-option {
+      width: 100%;
+      min-width: 0;
+      justify-content: space-between;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .frame-toolbar-menu .frame-toolbar-option select { flex: 1; }
     @media (max-width: 639px) and (hover: none) and (pointer: coarse) {
       .top-nav-controls { gap: 0.25rem; }
       #guideModeBtn,
@@ -229,6 +258,14 @@
               <div class="flex items-center gap-2">
                 <input id="gapSlider" type="range" min="0" max="40" step="2" value="0" class="w-28 cursor-pointer" />
                 <span id="gapValueLabel" class="text-xs font-mono text-zinc-300 w-8 text-right">0px</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <label for="interFrameGapInput" class="text-xs text-zinc-400">Inter-Frame Gap</label>
+              <div class="flex items-center gap-1.5">
+                <input id="interFrameGapInput" type="number" min="0" step="1" value="10" class="w-20 bg-studio-850 text-xs font-mono text-zinc-100 px-2 py-1 rounded-lg border border-studio-700 focus:outline-none focus:border-indigo-500" />
+                <span class="text-xs font-mono text-zinc-500">px</span>
               </div>
             </div>
 
@@ -457,7 +494,7 @@
   <!-- MAIN HORIZONTAL CAROUSEL WORKSPACE -->
   <main id="workspaceContainer" class="flex-1 overflow-x-auto overflow-y-auto flex items-center px-10 py-8 relative select-none">
     <!-- Carousel Strip Container -->
-    <div id="carouselStrip" class="flex items-start gap-7 mx-auto my-auto py-4">
+    <div id="carouselStrip" class="flex items-start mx-auto my-auto py-4">
       <!-- Dynamically populated by renderWorkspace() -->
     </div>
   </main>
@@ -484,7 +521,7 @@
     <!-- Workspace Preview Scale -->
     <div class="flex items-center gap-3">
       <div class="flex items-center gap-2">
-        <span class="text-[11px] text-zinc-400">Preview Size</span>
+        <label for="previewScaleSlider" class="text-[11px] text-zinc-400">Canvas Zoom</label>
         <input id="previewScaleSlider" type="range" min="0.18" max="0.48" step="0.01" value="0.28" class="w-24 cursor-pointer" />
         <span id="previewScaleLabel" class="font-mono text-[11px] text-zinc-300 w-9 text-right">28%</span>
       </div>
@@ -583,6 +620,7 @@
       frameHeight: 1350,        // 1350 (4:5), 1440 (3:4), or 1920 (9:16)
       exportScale: 1,           // 1 (1080px wide) or 2 (2160px Retina)
       slotGap: 0,               // 0px to 40px padding/gap
+      interFrameGap: 10,        // Workspace spacing between frame blocks, in pixels
       defaultBgColor: '#000000',
       showFrameColorPicker: false,
       // Layout D Foreground Overlay Defaults (4:5 aspect ratio = 680x850)
@@ -611,6 +649,7 @@
         frameHeight: state.frameHeight,
         exportScale: state.exportScale,
         slotGap: state.slotGap,
+        interFrameGap: state.interFrameGap,
         defaultBgColor: state.defaultBgColor,
         showFrameColorPicker: state.showFrameColorPicker,
         defaultOverlayW: state.defaultOverlayW,
@@ -693,6 +732,7 @@
       state.frameHeight = snapshot.frameHeight;
       state.exportScale = snapshot.exportScale;
       state.slotGap = snapshot.slotGap;
+      state.interFrameGap = snapshot.interFrameGap;
       state.defaultBgColor = snapshot.defaultBgColor;
       state.showFrameColorPicker = snapshot.showFrameColorPicker;
       state.defaultOverlayW = snapshot.defaultOverlayW;
@@ -710,6 +750,7 @@
       document.getElementById('scaleSelect').value = String(state.exportScale);
       document.getElementById('gapSlider').value = String(state.slotGap);
       document.getElementById('gapValueLabel').textContent = `${state.slotGap}px`;
+      document.getElementById('interFrameGapInput').value = String(state.interFrameGap);
       document.getElementById('globalBgInput').value = state.defaultBgColor;
       document.getElementById('globalBgHex').textContent = state.defaultBgColor.toUpperCase();
       document.getElementById('showFrameColorPicker').checked = state.showFrameColorPicker;
@@ -1157,7 +1198,11 @@
      ***************************************************************************/
     function renderWorkspace() {
       const strip = document.getElementById('carouselStrip');
+      const workspace = document.getElementById('workspaceContainer');
+      const previousScrollLeft = workspace.scrollLeft;
+      const previousScrollTop = workspace.scrollTop;
       strip.innerHTML = '';
+      strip.style.gap = `${state.interFrameGap}px`;
 
       let currentFrameNumber = 1;
       const pScale = state.previewScale;
@@ -1177,15 +1222,16 @@
         // Card Wrapper
         const card = document.createElement('div');
         card.className = 'flex flex-col gap-2.5 shrink-0 transition-transform duration-150';
+        card.style.width = `${displayW}px`;
         card.dataset.blockId = block.id;
 
         // Card Header Bar (Drag Handle, Reorder, Layout, Duplicate & Delete)
         const header = document.createElement('div');
-        header.className = 'flex items-center justify-start gap-2 px-1';
+        header.className = 'relative w-full';
 
         // Left: Drag Handle + Sequential Frame Badge
         const badgeWrap = document.createElement('div');
-        badgeWrap.className = 'flex items-center gap-1.5 cursor-grab active:cursor-grabbing px-1.5 py-1';
+        badgeWrap.className = 'flex shrink-0 items-center gap-1.5 cursor-grab active:cursor-grabbing px-1.5 py-1';
         badgeWrap.dataset.guideTarget = 'reorder';
         badgeWrap.draggable = true;
         badgeWrap.title = 'Drag to reorder this frame block';
@@ -1201,9 +1247,11 @@
           document.querySelectorAll('.card-drag-over').forEach(el => el.classList.remove('card-drag-over'));
         });
 
-        const frameLabelText = isPanorama
-          ? `FRAMES ${String(startFrameNum).padStart(2, '0')} & ${String(endFrameNum).padStart(2, '0')}`
-          : `FRAME ${String(startFrameNum).padStart(2, '0')}`;
+        const framePrefixText = isPanorama ? 'FRAMES' : 'FRAME';
+        const frameNumbersText = isPanorama
+          ? `${String(startFrameNum).padStart(2, '0')} & ${String(endFrameNum).padStart(2, '0')}`
+          : String(startFrameNum).padStart(2, '0');
+        const frameLabelText = `${framePrefixText} ${frameNumbersText}`;
 
         badgeWrap.innerHTML = `
           <svg class="w-3.5 h-3.5 text-zinc-500" viewBox="0 0 24 24" fill="currentColor">
@@ -1211,17 +1259,23 @@
             <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
             <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
           </svg>
-          <span class="text-[11px] font-mono font-semibold ${isPanorama ? 'text-indigo-300' : 'text-zinc-200'}">${frameLabelText}</span>
+          <span class="flex shrink-0 items-center gap-1 text-[11px] font-mono font-semibold ${isPanorama ? 'text-indigo-300' : 'text-zinc-200'}">
+            <span data-frame-prefix>${framePrefixText}</span>
+            <span data-frame-numbers>${frameNumbersText}</span>
+          </span>
         `;
 
         // Frame handle and controls share one left-aligned toolbar
         const controls = document.createElement('div');
-        controls.className = 'flex items-center justify-start gap-1 bg-studio-900 border border-studio-800 px-1.5 py-1 rounded-lg';
+        controls.className = 'relative flex items-center justify-start gap-1 overflow-visible bg-studio-900 border border-studio-800 px-1.5 py-1 rounded-lg';
+        controls.style.width = `${displayW}px`;
         controls.appendChild(badgeWrap);
 
         // Layout Dropdown (A to F)
+        const layoutGroup = document.createElement('div');
+        layoutGroup.className = 'frame-toolbar-option flex shrink-0 items-center gap-1';
         const tplSelect = document.createElement('select');
-        tplSelect.className = 'bg-studio-850 text-[10px] font-mono text-zinc-200 px-1.5 py-0.5 rounded border border-studio-700 focus:outline-none focus:border-indigo-500 cursor-pointer mr-0.5';
+        tplSelect.className = 'shrink-0 bg-studio-850 text-[10px] font-mono text-zinc-200 px-1.5 py-0.5 rounded border border-studio-700 focus:outline-none focus:border-indigo-500 cursor-pointer mr-0.5';
         tplSelect.title = 'Switch layout for this block (preserves loaded photos)';
         const layoutDisplayNames = {
           A: 'Full',
@@ -1254,14 +1308,18 @@
           renderCompositionMinimap();
         });
         colorInput.addEventListener('change', endHistoryAction);
+        layoutGroup.appendChild(tplSelect);
+        if (state.showFrameColorPicker) layoutGroup.appendChild(colorInput);
 
         // Move Left Button
+        const arrowGroup = document.createElement('div');
+        arrowGroup.className = 'frame-toolbar-option flex shrink-0 items-center gap-0.5';
         const leftBtn = document.createElement('button');
         leftBtn.className = `p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white transition ${blockIndex === 0 ? 'opacity-25 pointer-events-none' : ''}`;
         leftBtn.title = 'Move Frame Left';
         leftBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>`;
         leftBtn.addEventListener('click', () => moveBlock(blockIndex, -1));
-        controls.appendChild(leftBtn);
+        arrowGroup.appendChild(leftBtn);
 
         // Move Right Button
         const rightBtn = document.createElement('button');
@@ -1269,25 +1327,63 @@
         rightBtn.title = 'Move Frame Right';
         rightBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>`;
         rightBtn.addEventListener('click', () => moveBlock(blockIndex, 1));
-        controls.appendChild(rightBtn);
-        controls.appendChild(tplSelect);
-        if (state.showFrameColorPicker) controls.appendChild(colorInput);
+        arrowGroup.appendChild(rightBtn);
+        controls.appendChild(arrowGroup);
+        controls.appendChild(layoutGroup);
 
         // Duplicate Block Button
+        const duplicateGroup = document.createElement('div');
+        duplicateGroup.className = 'frame-toolbar-option flex shrink-0 items-center';
         const dupBtn = document.createElement('button');
         dupBtn.className = 'p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white transition';
         dupBtn.title = 'Duplicate Frame Block';
         dupBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
         dupBtn.addEventListener('click', () => duplicateBlock(blockIndex));
-        controls.appendChild(dupBtn);
+        duplicateGroup.appendChild(dupBtn);
+        controls.appendChild(duplicateGroup);
 
         // Delete Block Button
+        const deleteGroup = document.createElement('div');
+        deleteGroup.className = 'frame-toolbar-option flex shrink-0 items-center';
         const delBtn = document.createElement('button');
         delBtn.className = 'p-1 rounded hover:bg-rose-950/60 text-zinc-400 hover:text-rose-400 transition';
         delBtn.title = 'Delete Frame Block';
         delBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
         delBtn.addEventListener('click', () => deleteBlock(blockIndex));
-        controls.appendChild(delBtn);
+        deleteGroup.appendChild(delBtn);
+        controls.appendChild(deleteGroup);
+
+        const moreBtn = document.createElement('button');
+        const optionsMenuId = `frameOptionsMenu${blockIndex}`;
+        moreBtn.type = 'button';
+        moreBtn.className = 'shrink-0 p-1 rounded hover:bg-studio-800 text-zinc-400 hover:text-white transition';
+        moreBtn.title = 'More frame settings';
+        moreBtn.setAttribute('aria-label', 'More frame settings');
+        moreBtn.setAttribute('aria-expanded', 'false');
+        moreBtn.setAttribute('aria-controls', optionsMenuId);
+        moreBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`;
+        controls.appendChild(moreBtn);
+
+        const optionsMenu = document.createElement('div');
+        optionsMenu.id = optionsMenuId;
+        optionsMenu.className = 'frame-toolbar-menu';
+        optionsMenu.hidden = true;
+        optionsMenu.setAttribute('aria-label', `${frameLabelText} settings`);
+        const menuFrameLabel = document.createElement('div');
+        menuFrameLabel.className = `px-1 pb-1 text-[10px] font-mono font-semibold ${isPanorama ? 'text-indigo-300' : 'text-zinc-300'}`;
+        menuFrameLabel.textContent = frameLabelText;
+        optionsMenu.appendChild(menuFrameLabel);
+        const noHiddenControls = document.createElement('div');
+        noHiddenControls.className = 'px-1 py-1 text-[10px] text-zinc-500';
+        noHiddenControls.textContent = 'All controls are visible at this zoom.';
+        optionsMenu.appendChild(noHiddenControls);
+        controls.appendChild(optionsMenu);
+
+        moreBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          optionsMenu.hidden = !optionsMenu.hidden;
+          moreBtn.setAttribute('aria-expanded', String(!optionsMenu.hidden));
+        });
 
         header.appendChild(controls);
         card.appendChild(header);
@@ -1675,7 +1771,31 @@
         card.appendChild(stage);
 
         strip.appendChild(card);
+
+        const framePrefix = badgeWrap.querySelector('[data-frame-prefix]');
+        const frameNumbers = badgeWrap.querySelector('[data-frame-numbers]');
+        const hideInOrder = [
+          () => { layoutGroup.hidden = true; },
+          () => { framePrefix.hidden = true; },
+          () => { duplicateGroup.hidden = true; },
+          () => { arrowGroup.hidden = true; },
+          () => { deleteGroup.hidden = true; },
+          () => { frameNumbers.hidden = true; }
+        ];
+        while (controls.scrollWidth > controls.clientWidth && hideInOrder.length) {
+          hideInOrder.shift()();
+        }
+
+        const hiddenGroups = [layoutGroup, duplicateGroup, arrowGroup, deleteGroup].filter(group => group.hidden);
+        noHiddenControls.hidden = hiddenGroups.length > 0;
+        hiddenGroups.forEach(group => {
+          group.hidden = false;
+          optionsMenu.appendChild(group);
+        });
       });
+
+      workspace.scrollLeft = previousScrollLeft;
+      workspace.scrollTop = previousScrollTop;
 
       // Update Bottom Sequence Summary
       const totalExportFrames = currentFrameNumber - 1;
@@ -2490,6 +2610,14 @@
           closeGuide();
           return;
         }
+        if (e.key === 'Escape') {
+          const openFrameMenu = document.querySelector('.frame-toolbar-menu:not([hidden])');
+          if (openFrameMenu) {
+            openFrameMenu.hidden = true;
+            openFrameMenu.parentElement.querySelector('[aria-controls]').setAttribute('aria-expanded', 'false');
+            return;
+          }
+        }
         if (e.key === 'Escape' && state.organizeMode && state.organizeSource) {
           state.organizeSource = null;
           state.activeSelection = null;
@@ -2517,6 +2645,12 @@
         if (!document.getElementById('exportDropdownWrap').contains(e.target)) {
           exportDropdownMenu.classList.add('hidden');
         }
+        document.querySelectorAll('.frame-toolbar-menu:not([hidden])').forEach(menu => {
+          if (!menu.parentElement.contains(e.target)) {
+            menu.hidden = true;
+            menu.parentElement.querySelector('[aria-controls]').setAttribute('aria-expanded', 'false');
+          }
+        });
       });
 
       // Format / Aspect Ratio Select
@@ -2544,6 +2678,19 @@
         renderWorkspace();
       });
       document.getElementById('gapSlider').addEventListener('change', endHistoryAction);
+
+      document.getElementById('interFrameGapInput').addEventListener('change', (e) => {
+        const gapPx = Number(e.target.value);
+        if (e.target.value === '' || !Number.isInteger(gapPx) || gapPx < 0) {
+          e.target.value = String(state.interFrameGap);
+          showToast('Inter-Frame Gap must be a non-negative whole number of pixels.', false);
+          return;
+        }
+        runHistoryAction(() => {
+          state.interFrameGap = gapPx;
+          renderWorkspace();
+        });
+      });
 
       // Default Matte Color Picker
       document.getElementById('globalBgInput').addEventListener('input', (e) => {
