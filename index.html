@@ -993,13 +993,13 @@
         card.className = 'flex flex-col gap-2.5 shrink-0 transition-transform duration-150';
         card.dataset.blockId = block.id;
 
-        // Card Header Bar (Drag Handle, Frame Number Badge, Template Switcher, Reorder & Delete)
+        // Card Header Bar (Drag Handle, Reorder, Layout, Duplicate & Delete)
         const header = document.createElement('div');
-        header.className = 'flex items-center justify-between gap-2 px-1';
+        header.className = 'flex items-center justify-start gap-2 px-1';
 
         // Left: Drag Handle + Sequential Frame Badge
         const badgeWrap = document.createElement('div');
-        badgeWrap.className = 'flex items-center gap-1.5 cursor-grab active:cursor-grabbing bg-studio-900 border border-studio-800 px-2.5 py-1 rounded-lg shadow-sm';
+        badgeWrap.className = 'flex items-center gap-1.5 cursor-grab active:cursor-grabbing px-1.5 py-1';
         badgeWrap.dataset.guideTarget = 'reorder';
         badgeWrap.draggable = true;
         badgeWrap.title = 'Drag to reorder this frame block';
@@ -1028,9 +1028,10 @@
           <span class="text-[11px] font-mono font-semibold ${isPanorama ? 'text-indigo-300' : 'text-zinc-200'}">${frameLabelText}</span>
         `;
 
-        // Right: Template Switcher, Per-Block Matte Color, Move Left/Right, Duplicate, Delete
+        // Frame handle and controls share one left-aligned toolbar
         const controls = document.createElement('div');
-        controls.className = 'flex items-center gap-1 bg-studio-900 border border-studio-800 px-1.5 py-1 rounded-lg';
+        controls.className = 'flex items-center justify-start gap-1 bg-studio-900 border border-studio-800 px-1.5 py-1 rounded-lg';
+        controls.appendChild(badgeWrap);
 
         // Layout Dropdown (A to F)
         const tplSelect = document.createElement('select');
@@ -1054,8 +1055,6 @@
         tplSelect.addEventListener('change', (e) => {
           switchBlockTemplate(block.id, e.target.value);
         });
-        controls.appendChild(tplSelect);
-
         // Per-frame Matte Color Input
         const colorInput = document.createElement('input');
         colorInput.type = 'color';
@@ -1068,7 +1067,6 @@
           stage.style.backgroundColor = block.bgColor;
         });
         colorInput.addEventListener('change', endHistoryAction);
-        if (state.showFrameColorPicker) controls.appendChild(colorInput);
 
         // Move Left Button
         const leftBtn = document.createElement('button');
@@ -1085,6 +1083,8 @@
         rightBtn.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>`;
         rightBtn.addEventListener('click', () => moveBlock(blockIndex, 1));
         controls.appendChild(rightBtn);
+        controls.appendChild(tplSelect);
+        if (state.showFrameColorPicker) controls.appendChild(colorInput);
 
         // Duplicate Block Button
         const dupBtn = document.createElement('button');
@@ -1102,7 +1102,6 @@
         delBtn.addEventListener('click', () => deleteBlock(blockIndex));
         controls.appendChild(delBtn);
 
-        header.appendChild(badgeWrap);
         header.appendChild(controls);
         card.appendChild(header);
 
