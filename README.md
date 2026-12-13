@@ -18,6 +18,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Resize and style Pic in Pic overlays.
 - Switch, duplicate, move, or delete frame blocks.
 - Move or swap photos across slots with **Organize images**.
+- See the full frame sequence in the floating minimap and drag its viewport to scroll quickly.
 - Undo and redo edits with the toolbar buttons or keyboard shortcuts.
 - Use **Guide** for a step-by-step introduction to layouts, frame ordering, image placement, and Organize Mode.
 - Choose 4:5, 3:4, or 9:16 frames, 1× or 2× resolution, matte gaps, colors, and borders.
@@ -26,6 +27,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 ## Tips
 
 - **Drag** a frame card to reorder it.
+- **Drag** the floating minimap viewport to move across the frame sequence; use its arrow keys for precise navigation.
 - **Drag** inside a photo to pan; use the mouse wheel or trackpad to zoom.
 - **Double-click** a photo to recenter and reset zoom.
 - Use **Undo** / **Redo** or **⌘Z** / **⌘⇧Z** (Mac), **Ctrl+Z** / **Ctrl+Y** (Windows/Linux) to step through edits.

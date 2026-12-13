@@ -106,6 +106,9 @@
       outline: 2px dashed #818cf8;
       outline-offset: 6px;
     }
+    #minimapViewport {
+      touch-action: none;
+    }
     .guide-highlight {
       outline: 2px solid #a5b4fc !important;
       outline-offset: 4px;
@@ -399,10 +402,10 @@
 
     <!-- Contextual Active Slot Inspector HUD -->
     <div id="slotInspectorHud" class="hidden flex-wrap items-center gap-2.5 bg-studio-950 border border-indigo-500/40 px-3 py-1.5 rounded-xl shadow-lg shrink-0">
-      <div id="activeSlotContext" class="hidden flex items-center gap-1.5">
-        <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
-        <span id="activeSlotTitle" class="text-xs font-medium text-indigo-200">Slot Selected</span>
-      </div>
+        <div id="activeSlotContext" class="hidden flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <span id="activeSlotTitle" class="text-xs font-medium text-indigo-200">Slot Selected</span>
+        </div>
 
       <!-- Image Scale Controls (Visible when slot has a photo loaded) -->
       <div id="photoScaleControls" class="hidden items-center gap-2 border-l border-studio-800 pl-2.5">
@@ -458,6 +461,14 @@
       <!-- Dynamically populated by renderWorkspace() -->
     </div>
   </main>
+
+  <div id="compositionMinimapPanel" aria-label="Composition minimap" class="fixed right-4 bottom-14 z-30 flex items-center gap-2 rounded-xl border border-studio-700/80 bg-studio-900/75 px-2.5 py-2 shadow-xl backdrop-blur-md">
+    <span class="text-[9px] font-semibold uppercase tracking-wider text-zinc-400">Overview</span>
+    <div id="minimapTrack" role="slider" tabindex="0" aria-label="Workspace scroll position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Start of composition" title="Drag to navigate the frame sequence" class="relative w-[220px] h-9 rounded-md overflow-hidden border border-studio-700 bg-studio-950/80 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+      <canvas id="compositionMinimap" width="220" height="36" aria-hidden="true" class="absolute inset-0 w-full h-full"></canvas>
+      <div id="minimapViewport" aria-hidden="true" class="absolute inset-y-0 left-0 rounded-sm border border-indigo-300/80 bg-indigo-400/20 shadow-[0_0_0_1px_rgba(99,102,241,0.25)] cursor-grab active:cursor-grabbing"></div>
+    </div>
+  </div>
 
   <!-- BOTTOM STATUS BAR & WORKSPACE ZOOM CONTROLS -->
   <footer class="h-11 bg-studio-900 border-t border-studio-800 px-4 flex items-center justify-between text-xs text-zinc-400 shrink-0 z-20">
@@ -913,6 +924,181 @@
       };
     }
 
+    function renderCompositionMinimap() {
+      const canvas = document.getElementById('compositionMinimap');
+      if (!canvas) return;
+
+      const ctx = canvas.getContext('2d');
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
+
+      const frames = [];
+      state.blocks.forEach(block => {
+        const span = block.template === 'E' ? 2 : 1;
+        for (let frameIndex = 0; frameIndex < span; frameIndex++) {
+          frames.push({ block, frameIndex });
+        }
+      });
+      if (!frames.length) return;
+
+      const gap = Math.min(2, width / (frames.length * 4));
+      const scale = Math.min(
+        (width - 8 - gap * (frames.length - 1)) / (frames.length * BASE_FRAME_WIDTH),
+        (height - 8) / state.frameHeight
+      );
+      const frameWidth = BASE_FRAME_WIDTH * scale;
+      const frameHeight = state.frameHeight * scale;
+      const sequenceWidth = frameWidth * frames.length + gap * (frames.length - 1);
+      const startX = (width - sequenceWidth) / 2;
+      const startY = (height - frameHeight) / 2;
+      const blockMapRanges = new Map();
+
+      frames.forEach(({ block, frameIndex }, index) => {
+        const frameX = startX + index * (frameWidth + gap);
+        const frameOffset = frameIndex * BASE_FRAME_WIDTH;
+        const blockRange = blockMapRanges.get(block.id);
+        if (blockRange) {
+          blockRange.end = frameX + frameWidth;
+        } else {
+          blockMapRanges.set(block.id, { start: frameX, end: frameX + frameWidth });
+        }
+        ctx.fillStyle = block.bgColor || '#000000';
+        ctx.fillRect(frameX, startY, frameWidth, frameHeight);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(frameX, startY, frameWidth, frameHeight);
+        ctx.clip();
+        ctx.translate(frameX - frameOffset * scale, startY);
+        ctx.scale(scale, scale);
+
+        getTemplateSlotRects(block, state.frameHeight, state.slotGap).forEach(slotRect => {
+          const visibleLeft = Math.max(slotRect.x, frameOffset);
+          const visibleRight = Math.min(slotRect.x + slotRect.w, frameOffset + BASE_FRAME_WIDTH);
+          if (visibleRight <= visibleLeft) return;
+
+          const visibleWidth = visibleRight - visibleLeft;
+          const slotData = block.slots[slotRect.key];
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(visibleLeft, slotRect.y, visibleWidth, slotRect.h);
+          ctx.clip();
+
+          const img = slotData && slotData.objectUrl ? imageElementCache.get(slotData.objectUrl) : null;
+          const metrics = slotData && computeSlotCoverMetrics(slotData, slotRect);
+          if (img && img.complete && img.naturalWidth && metrics) {
+            ctx.drawImage(
+              img,
+              slotRect.x + metrics.drawX,
+              slotRect.y + metrics.drawY,
+              metrics.renderedW,
+              metrics.renderedH
+            );
+          } else {
+            ctx.fillStyle = '#29292f';
+            ctx.fillRect(visibleLeft, slotRect.y, visibleWidth, slotRect.h);
+          }
+
+          if (slotRect.isOverlay && slotData && slotData.overlayBorder) {
+            ctx.strokeStyle = block.bgColor || '#000000';
+            ctx.lineWidth = Math.max(2, state.slotGap / 2);
+            ctx.strokeRect(slotRect.x, slotRect.y, slotRect.w, slotRect.h);
+          }
+          ctx.restore();
+        });
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(frameX + 0.5, startY + 0.5, Math.max(0, frameWidth - 1), Math.max(0, frameHeight - 1));
+      });
+
+      document.querySelectorAll('#carouselStrip [data-minimap-stage]').forEach(stage => {
+        const range = blockMapRanges.get(stage.dataset.blockId);
+        if (!range) return;
+        stage.dataset.minimapStart = String(range.start);
+        stage.dataset.minimapEnd = String(range.end);
+      });
+    }
+
+    function getMinimapStageSegments(workspace) {
+      const workspaceRect = workspace.getBoundingClientRect();
+      return Array.from(document.querySelectorAll('#carouselStrip [data-minimap-stage]')).map(stage => {
+        const rect = stage.getBoundingClientRect();
+        return {
+          start: rect.left - workspaceRect.left + workspace.scrollLeft,
+          end: rect.right - workspaceRect.left + workspace.scrollLeft,
+          mapStart: Number(stage.dataset.minimapStart),
+          mapEnd: Number(stage.dataset.minimapEnd)
+        };
+      });
+    }
+
+    function projectWorkspaceXToMinimap(x, segments) {
+      if (x <= segments[0].start) return segments[0].mapStart;
+      for (let i = 0; i < segments.length; i++) {
+        const current = segments[i];
+        if (x <= current.end) {
+          const progress = (x - current.start) / (current.end - current.start);
+          return current.mapStart + progress * (current.mapEnd - current.mapStart);
+        }
+        const next = segments[i + 1];
+        if (next && x < next.start) {
+          const progress = (x - current.end) / (next.start - current.end);
+          return current.mapEnd + progress * (next.mapStart - current.mapEnd);
+        }
+      }
+      return segments[segments.length - 1].mapEnd;
+    }
+
+    function projectMinimapXToWorkspace(x, segments) {
+      if (x <= segments[0].mapStart) return segments[0].start;
+      for (let i = 0; i < segments.length; i++) {
+        const current = segments[i];
+        if (x <= current.mapEnd) {
+          const progress = (x - current.mapStart) / (current.mapEnd - current.mapStart);
+          return current.start + progress * (current.end - current.start);
+        }
+        const next = segments[i + 1];
+        if (next && x < next.mapStart) {
+          const progress = (x - current.mapEnd) / (next.mapStart - current.mapEnd);
+          return current.end + progress * (next.start - current.end);
+        }
+      }
+      return segments[segments.length - 1].end;
+    }
+
+    function updateMinimapViewport() {
+      const track = document.getElementById('minimapTrack');
+      const viewport = document.getElementById('minimapViewport');
+      const workspace = document.getElementById('workspaceContainer');
+      if (!track || !viewport || !workspace) return;
+
+      const trackWidth = track.clientWidth;
+      const maxScroll = Math.max(0, workspace.scrollWidth - workspace.clientWidth);
+      const segments = getMinimapStageSegments(workspace);
+      let left = 0;
+      let viewportWidth = trackWidth;
+      if (maxScroll && segments.length) {
+        const styles = getComputedStyle(workspace);
+        const leftInset = workspace.clientLeft + (parseFloat(styles.paddingLeft) || 0);
+        const rightInset = workspace.clientLeft + (parseFloat(styles.paddingRight) || 0);
+        const visibleStart = workspace.scrollLeft + leftInset;
+        const visibleEnd = workspace.scrollLeft + workspace.clientWidth - rightInset;
+        left = projectWorkspaceXToMinimap(visibleStart, segments);
+        const right = projectWorkspaceXToMinimap(visibleEnd, segments);
+        viewportWidth = Math.max(12, right - left);
+        left = Math.max(0, Math.min(trackWidth - viewportWidth, left));
+      }
+      const progress = maxScroll ? Math.round(workspace.scrollLeft / maxScroll * 100) : 0;
+
+      viewport.style.width = `${viewportWidth}px`;
+      viewport.style.left = `${left}px`;
+      track.setAttribute('aria-valuenow', String(progress));
+      track.setAttribute('aria-valuetext', `${progress}% through composition`);
+    }
+
     /***************************************************************************
      * 4. IMAGE LOADING HELPER (ZERO COMPRESSION)
      ***************************************************************************/
@@ -1065,6 +1251,7 @@
           beginHistoryAction();
           block.bgColor = e.target.value;
           stage.style.backgroundColor = block.bgColor;
+          renderCompositionMinimap();
         });
         colorInput.addEventListener('change', endHistoryAction);
 
@@ -1132,6 +1319,8 @@
         // Visual Frame Canvas Stage
         const stage = document.createElement('div');
         stage.className = 'relative overflow-hidden shadow-2xl ring-1 ring-white/15 transition-all';
+        stage.dataset.minimapStage = 'true';
+        stage.dataset.blockId = block.id;
         stage.style.width = `${displayW}px`;
         stage.style.height = `${displayH}px`;
         stage.style.backgroundColor = block.bgColor;
@@ -1154,6 +1343,7 @@
                 block.bgColor = hex;
                 colorInput.value = hex;
                 stage.style.backgroundColor = hex;
+                renderCompositionMinimap();
               });
             });
             swatchBar.appendChild(sw);
@@ -1290,6 +1480,7 @@
                   imgEl.style.left = `${updatedMetrics.drawX * pScale}px`;
                   imgEl.style.top = `${updatedMetrics.drawY * pScale}px`;
                 }
+                renderCompositionMinimap();
               };
 
               const onPointerUp = (upEvt) => {
@@ -1350,6 +1541,7 @@
                 clearTimeout(slotEl.__badgeHideTimer);
                 slotEl.__badgeHideTimer = setTimeout(() => hudBadge.classList.add('opacity-0'), 900);
               }
+              renderCompositionMinimap();
               updateInspectorHud();
             }, { passive: false });
 
@@ -1441,6 +1633,7 @@
                     }
                   }
                 }
+                renderCompositionMinimap();
                 updateInspectorHud();
               };
 
@@ -1493,6 +1686,8 @@
       if (!document.getElementById('guidePanel').classList.contains('hidden')) {
         updateGuideStep();
       }
+      renderCompositionMinimap();
+      updateMinimapViewport();
     }
 
     /***************************************************************************
@@ -2169,6 +2364,79 @@
     window.addEventListener('DOMContentLoaded', () => {
       initDefaultCarousel();
       updateHistoryButtons();
+
+      const workspace = document.getElementById('workspaceContainer');
+      const minimapTrack = document.getElementById('minimapTrack');
+      const minimapViewport = document.getElementById('minimapViewport');
+      let minimapPointerId = null;
+      let minimapPointerOffset = 0;
+
+      workspace.addEventListener('scroll', updateMinimapViewport, { passive: true });
+      window.addEventListener('resize', updateMinimapViewport);
+      minimapTrack.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const trackRect = minimapTrack.getBoundingClientRect();
+        const viewportRect = minimapViewport.getBoundingClientRect();
+        minimapPointerOffset = e.target === minimapViewport
+          ? e.clientX - viewportRect.left
+          : viewportRect.width / 2;
+        minimapPointerId = e.pointerId;
+        minimapTrack.setPointerCapture(e.pointerId);
+
+        const moveViewportToPointer = (clientX) => {
+          const segments = getMinimapStageSegments(workspace);
+          const maxScroll = Math.max(0, workspace.scrollWidth - workspace.clientWidth);
+          const trackWidth = minimapTrack.clientWidth;
+          const viewportWidth = minimapViewport.offsetWidth;
+          const travel = Math.max(0, trackWidth - viewportWidth);
+          const nextLeft = Math.max(0, Math.min(travel, clientX - trackRect.left - minimapPointerOffset));
+          if (!maxScroll || !segments.length) {
+            workspace.scrollLeft = 0;
+            return;
+          }
+          const styles = getComputedStyle(workspace);
+          const leftInset = workspace.clientLeft + (parseFloat(styles.paddingLeft) || 0);
+          workspace.scrollLeft = Math.max(0, Math.min(
+            maxScroll,
+            projectMinimapXToWorkspace(nextLeft, segments) - leftInset
+          ));
+        };
+        moveViewportToPointer(e.clientX);
+
+        const onPointerMove = (moveEvent) => {
+          if (moveEvent.pointerId === minimapPointerId) moveViewportToPointer(moveEvent.clientX);
+        };
+        const onPointerEnd = (endEvent) => {
+          if (endEvent.pointerId !== minimapPointerId) return;
+          minimapTrack.removeEventListener('pointermove', onPointerMove);
+          minimapTrack.removeEventListener('pointerup', onPointerEnd);
+          minimapTrack.removeEventListener('pointercancel', onPointerEnd);
+          if (minimapTrack.hasPointerCapture(endEvent.pointerId)) {
+            minimapTrack.releasePointerCapture(endEvent.pointerId);
+          }
+          minimapPointerId = null;
+        };
+
+        minimapTrack.addEventListener('pointermove', onPointerMove);
+        minimapTrack.addEventListener('pointerup', onPointerEnd);
+        minimapTrack.addEventListener('pointercancel', onPointerEnd);
+      });
+      minimapTrack.addEventListener('keydown', (e) => {
+        const maxScroll = Math.max(0, workspace.scrollWidth - workspace.clientWidth);
+        const pageStep = workspace.clientWidth * 0.8;
+        let nextScroll = null;
+        if (e.key === 'ArrowLeft') nextScroll = workspace.scrollLeft - 80;
+        if (e.key === 'ArrowRight') nextScroll = workspace.scrollLeft + 80;
+        if (e.key === 'PageUp') nextScroll = workspace.scrollLeft - pageStep;
+        if (e.key === 'PageDown') nextScroll = workspace.scrollLeft + pageStep;
+        if (e.key === 'Home') nextScroll = 0;
+        if (e.key === 'End') nextScroll = maxScroll;
+        if (nextScroll === null) return;
+        e.preventDefault();
+        workspace.scrollTo({ left: Math.max(0, Math.min(maxScroll, nextScroll)) });
+      });
+      updateMinimapViewport();
 
       document.getElementById('undoBtn').addEventListener('click', undo);
       document.getElementById('redoBtn').addEventListener('click', redo);
