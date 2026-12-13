@@ -1356,7 +1356,7 @@
             <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
             <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
           </svg>
-          <span class="flex shrink-0 items-center gap-1 text-[11px] font-mono font-semibold ${isPanorama ? 'text-indigo-300' : 'text-zinc-200'}">
+          <span class="flex shrink-0 items-center gap-1 text-[11px] font-mono font-semibold text-zinc-200">
             <span data-frame-prefix>${framePrefixText}</span>
             <span data-frame-numbers>${frameNumbersText}</span>
           </span>
@@ -1467,7 +1467,7 @@
         optionsMenu.hidden = true;
         optionsMenu.setAttribute('aria-label', `${frameLabelText} settings`);
         const menuFrameLabel = document.createElement('div');
-        menuFrameLabel.className = `px-1 pb-1 text-[10px] font-mono font-semibold ${isPanorama ? 'text-indigo-300' : 'text-zinc-300'}`;
+        menuFrameLabel.className = 'px-1 pb-1 text-[10px] font-mono font-semibold text-zinc-300';
         menuFrameLabel.textContent = frameLabelText;
         optionsMenu.appendChild(menuFrameLabel);
         const noHiddenControls = document.createElement('div');
@@ -1862,16 +1862,8 @@
         // Layout E Seam Indicator Line at x = 1080px
         if (isPanorama && !state.previewMode) {
           const seamLine = document.createElement('div');
-          seamLine.className = 'absolute top-0 bottom-0 pointer-events-none z-20 border-l-2 border-dashed border-indigo-400/80 flex flex-col items-center justify-between py-2';
+          seamLine.className = 'absolute top-0 bottom-0 pointer-events-none z-20 border-l-2 border-dashed border-indigo-400/80';
           seamLine.style.left = `${BASE_FRAME_WIDTH * pScale}px`;
-          seamLine.innerHTML = `
-            <span class="px-1.5 py-0.5 rounded bg-indigo-950/90 border border-indigo-400/50 text-[9px] font-mono text-indigo-200 -translate-x-1/2 shadow">
-              SPLIT SEAM (1080px)
-            </span>
-            <span class="px-1.5 py-0.5 rounded bg-indigo-950/90 border border-indigo-400/50 text-[9px] font-mono text-indigo-200 -translate-x-1/2 shadow">
-              ${String(startFrameNum).padStart(2, '0')} | ${String(endFrameNum).padStart(2, '0')}
-            </span>
-          `;
           stage.appendChild(seamLine);
         }
 
