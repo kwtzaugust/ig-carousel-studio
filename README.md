@@ -17,11 +17,13 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Pan, zoom, replace, clear, or center-fit each photo.
 - Resize and style Pic in Pic overlays.
 - Switch, duplicate, move, or delete frame blocks.
-- Move or swap photos across slots with **Organise** Mode.
+- Choose **Editing** (the default), **Organise**, or **Preview**; **Back** from Preview returns to the previously active mode.
+- Move or swap photos across slots with **Organise**.
+- Use **Preview** for a clean, non-editable strip with zero inter-frame gap; drag to pan and zoom to fit or inspect the full sequence.
 - See the full frame sequence in the floating minimap and drag its viewport to scroll quickly.
 - Adjust **Canvas Zoom** to see more of the composition while keeping a consistent frame gap; configure the gap in **Settings → Inter-Frame Gap**.
 - Undo and redo edits with the toolbar buttons or keyboard shortcuts.
-- Use **Guide** Mode for a step-by-step introduction to layouts, frame ordering, image placement, and Organise Mode.
+- Use **Guide** for a step-by-step introduction to layouts, frame ordering, image placement, and Organise.
 - Choose 4:5, 3:4, or 9:16 frames, 1× or 2× resolution, matte gaps, colors, and borders.
 - Export all frames as a numbered PNG ZIP or open a gallery to save images individually.
 

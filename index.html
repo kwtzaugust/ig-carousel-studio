@@ -167,7 +167,10 @@
     @media (max-width: 639px) and (hover: none) and (pointer: coarse) {
       .top-nav-controls { gap: 0.25rem; }
       #guideModeBtn,
+      #editingModeBtn,
       #organizeModeBtn,
+      #previewModeBtn,
+      #previewBackBtn,
       #settingsBtn,
       #exportMenuBtn {
         padding: 0.375rem 0.5rem;
@@ -186,6 +189,41 @@
       }
       #exportMenuBtn > svg:last-child { display: none; }
     }
+    .preview-mode #brandHeader,
+    .preview-mode #guideModeBtn,
+    .preview-mode #settingsDropdownWrap,
+    .preview-mode #exportDropdownWrap,
+    .preview-mode #secondaryToolbar,
+    .preview-mode #compositionMinimapPanel,
+    .preview-mode #sequenceSummaryGroup,
+    .preview-mode #statusToast {
+      display: none;
+    }
+    .preview-mode #workspaceContainer {
+      padding: 0;
+      overflow: hidden;
+      align-items: stretch;
+      justify-content: stretch;
+      touch-action: none;
+      cursor: grab;
+    }
+    .preview-mode.preview-panning #workspaceContainer {
+      cursor: grabbing;
+    }
+    .preview-mode #carouselStrip {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+      padding: 0;
+    }
+    .preview-mode #workspaceTip {
+      display: none;
+    }
+    .preview-mode footer {
+      justify-content: center;
+    }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white">
@@ -193,7 +231,7 @@
   <!-- TOP NAVIGATION BAR -->
   <header class="h-14 bg-studio-900 border-b border-studio-800 px-2 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0 z-30">
     <!-- Brand -->
-    <div class="flex items-center gap-3 min-w-0">
+    <div id="brandHeader" class="flex items-center gap-3 min-w-0">
       <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
         <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <rect x="3" y="3" width="18" height="18" rx="3" />
@@ -206,15 +244,27 @@
       </div>
     </div>
 
-    <!-- Right Controls: Guide, Organize, Settings & Export -->
+    <!-- Right Controls: Guide, Editing, Organise, Preview, Settings & Export -->
     <div class="top-nav-controls flex items-center gap-2.5 shrink-0">
-      <button id="guideModeBtn" type="button" aria-expanded="false" aria-controls="guidePanel" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition flex items-center gap-1.5">
+      <button id="guideModeBtn" type="button" aria-expanded="false" aria-controls="guidePanel" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
         <span aria-hidden="true">🧭</span>
         <span class="compact-nav-label">Guide</span>
       </button>
+      <button id="editingModeBtn" type="button" aria-pressed="true" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 transition flex items-center gap-1.5">
+        <span aria-hidden="true">✎</span>
+        <span class="compact-nav-label">Editing</span>
+      </button>
       <button id="organizeModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
         <span aria-hidden="true">🔀</span>
-        <span id="organizeModeLabel" class="compact-nav-label">Organise</span>
+        <span class="compact-nav-label">Organise</span>
+      </button>
+      <button id="previewModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
+        <span aria-hidden="true">◫</span>
+        <span class="compact-nav-label">Preview</span>
+      </button>
+      <button id="previewBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
+        <span aria-hidden="true">←</span>
+        <span class="compact-nav-label">Back</span>
       </button>
 
       <!-- Settings Popover Wrapper -->
@@ -371,7 +421,7 @@
   </header>
 
   <!-- SECONDARY BAR: LAYOUT ADDER (A to F) & CONTEXTUAL ACTIVE SLOT INSPECTOR -->
-  <div class="min-h-16 bg-studio-900/75 border-b border-studio-800 px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 backdrop-blur-md">
+  <div id="secondaryToolbar" class="min-h-16 bg-studio-900/75 border-b border-studio-800 px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 backdrop-blur-md">
     <!-- Layout Adder Buttons Ordered Simple -> Complex, Blank Matte Last (A, B, C, D, E, F) -->
     <div id="layoutAdder" class="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
       <div class="flex items-center gap-1 border-r border-studio-700 pr-2 shrink-0" role="group" aria-label="Undo and redo">
@@ -510,7 +560,7 @@
   <!-- BOTTOM STATUS BAR & WORKSPACE ZOOM CONTROLS -->
   <footer class="h-11 bg-studio-900 border-t border-studio-800 px-4 flex items-center justify-between text-xs text-zinc-400 shrink-0 z-20">
     <!-- Left Sequence Summary -->
-    <div class="flex items-center gap-3">
+    <div id="sequenceSummaryGroup" class="flex items-center gap-3">
       <span id="sequenceSummaryText" class="font-mono text-zinc-300">5 Export Frames • 4 Blocks</span>
       <span class="hidden md:inline text-zinc-600">|</span>
       <span id="workspaceTip" class="hidden md:inline text-[11px] text-zinc-400">
@@ -521,7 +571,7 @@
     <!-- Workspace Preview Scale -->
     <div class="flex items-center gap-3">
       <div class="flex items-center gap-2">
-        <label for="previewScaleSlider" class="text-[11px] text-zinc-400">Canvas Zoom</label>
+        <label id="previewScaleLabelText" for="previewScaleSlider" class="text-[11px] text-zinc-400">Canvas Zoom</label>
         <input id="previewScaleSlider" type="range" min="0.18" max="0.48" step="0.01" value="0.28" class="w-24 cursor-pointer" />
         <span id="previewScaleLabel" class="font-mono text-[11px] text-zinc-300 w-9 text-right">28%</span>
       </div>
@@ -609,8 +659,8 @@
         selector: '[data-guide-target="slot"]'
       },
       {
-        title: 'Organize Mode',
-        description: 'Select Organize images, then click a photo and a destination slot to move or swap images. Select a photo and use Delete to remove it.',
+        title: 'Organise',
+        description: 'Select Organise, then click a photo and a destination slot to move or swap images. Select a photo and use Delete to remove it.',
         selector: '#organizeModeBtn'
       }
     ];
@@ -630,6 +680,12 @@
       defaultOverlayShadow: true,
       defaultOverlayBorder: false,
       previewScale: 0.28,       // UI workspace scale factor
+      previewMode: false,
+      previewZoom: 0.28,
+      previewPanX: 0,
+      previewPanY: 0,
+      activeMode: 'editing',
+      previewReturnMode: 'editing',
       blocks: [],               // Ordered array of FrameBlock items
       activeSelection: null,    // { blockId, slotKey }
       organizeMode: false,
@@ -1140,6 +1196,47 @@
       track.setAttribute('aria-valuetext', `${progress}% through composition`);
     }
 
+    function getPreviewFitZoom() {
+      const workspace = document.getElementById('workspaceContainer');
+      const totalWidth = state.blocks.reduce((width, block) => {
+        return width + BASE_FRAME_WIDTH * (block.template === 'E' ? 2 : 1);
+      }, 0);
+      if (!workspace || !totalWidth) return 0.28;
+      return Math.max(0.001, Math.min(
+        0.48,
+        (workspace.clientWidth - 32) / totalWidth,
+        (workspace.clientHeight - 32) / state.frameHeight
+      ));
+    }
+
+    function applyPreviewPan() {
+      const strip = document.getElementById('carouselStrip');
+      if (!strip) return;
+      strip.style.left = `calc(50% + ${state.previewPanX}px)`;
+      strip.style.top = `calc(50% + ${state.previewPanY}px)`;
+    }
+
+    function syncWorkspaceZoomControl() {
+      const slider = document.getElementById('previewScaleSlider');
+      const label = document.getElementById('previewScaleLabel');
+      const labelText = document.getElementById('previewScaleLabelText');
+      if (state.previewMode) {
+        slider.min = '0.001';
+        slider.max = '0.48';
+        slider.step = '0.001';
+        slider.value = String(state.previewZoom);
+        label.textContent = `${Math.round(state.previewZoom * 100)}%`;
+        labelText.textContent = 'Zoom';
+      } else {
+        slider.min = '0.18';
+        slider.max = '0.48';
+        slider.step = '0.01';
+        slider.value = String(state.previewScale);
+        label.textContent = `${Math.round(state.previewScale * 100)}%`;
+        labelText.textContent = 'Canvas Zoom';
+      }
+    }
+
     /***************************************************************************
      * 4. IMAGE LOADING HELPER (ZERO COMPRESSION)
      ***************************************************************************/
@@ -1202,10 +1299,17 @@
       const previousScrollLeft = workspace.scrollLeft;
       const previousScrollTop = workspace.scrollTop;
       strip.innerHTML = '';
-      strip.style.gap = `${state.interFrameGap}px`;
+      strip.className = state.previewMode ? 'flex items-start' : 'flex items-start mx-auto my-auto py-4';
+      strip.style.gap = `${state.previewMode ? 0 : state.interFrameGap}px`;
+      strip.style.position = state.previewMode ? 'absolute' : '';
+      strip.style.left = state.previewMode ? `calc(50% + ${state.previewPanX}px)` : '';
+      strip.style.top = state.previewMode ? `calc(50% + ${state.previewPanY}px)` : '';
+      strip.style.transform = state.previewMode ? 'translate(-50%, -50%)' : '';
+      strip.style.margin = state.previewMode ? '0' : '';
+      strip.style.padding = state.previewMode ? '0' : '';
 
       let currentFrameNumber = 1;
-      const pScale = state.previewScale;
+      const pScale = state.previewMode ? state.previewZoom : state.previewScale;
 
       state.blocks.forEach((block, blockIndex) => {
         const isPanorama = block.template === 'E';
@@ -1221,7 +1325,9 @@
 
         // Card Wrapper
         const card = document.createElement('div');
-        card.className = 'flex flex-col gap-2.5 shrink-0 transition-transform duration-150';
+        card.className = state.previewMode
+          ? 'shrink-0'
+          : 'flex flex-col gap-2.5 shrink-0 transition-transform duration-150';
         card.style.width = `${displayW}px`;
         card.dataset.blockId = block.id;
 
@@ -1386,7 +1492,7 @@
         });
 
         header.appendChild(controls);
-        card.appendChild(header);
+        if (!state.previewMode) card.appendChild(header);
 
         // Card Drag-over Target Listeners for Reordering
         card.addEventListener('dragover', (e) => {
@@ -1414,7 +1520,9 @@
 
         // Visual Frame Canvas Stage
         const stage = document.createElement('div');
-        stage.className = 'relative overflow-hidden shadow-2xl ring-1 ring-white/15 transition-all';
+        stage.className = state.previewMode
+          ? 'relative overflow-hidden pointer-events-none'
+          : 'relative overflow-hidden shadow-2xl ring-1 ring-white/15 transition-all';
         stage.dataset.minimapStage = 'true';
         stage.dataset.blockId = block.id;
         stage.style.width = `${displayW}px`;
@@ -1422,7 +1530,7 @@
         stage.style.backgroundColor = block.bgColor;
 
         // Layout F: Blank Matte Frame interactive swatches overlay
-        if (block.template === 'F') {
+        if (block.template === 'F' && !state.previewMode) {
           const blankOverlay = document.createElement('div');
           blankOverlay.className = 'absolute inset-0 flex flex-col items-center justify-center p-4 text-center opacity-0 hover:opacity-100 transition-opacity bg-black/35 backdrop-blur-[1px]';
           
@@ -1457,7 +1565,9 @@
         const slotRects = getTemplateSlotRects(block, state.frameHeight, state.slotGap);
         slotRects.forEach(slotRect => {
           const slotData = block.slots[slotRect.key];
-          const selection = state.organizeMode ? state.organizeSource : state.activeSelection;
+          const selection = state.previewMode
+            ? null
+            : state.organizeMode ? state.organizeSource : state.activeSelection;
           const isSelected = selection &&
             selection.blockId === block.id &&
             selection.slotKey === slotRect.key;
@@ -1466,11 +1576,13 @@
           slotEl.dataset.guideTarget = 'slot';
           slotEl.dataset.blockId = block.id;
           slotEl.dataset.slotKey = slotRect.key;
-          slotEl.className = `absolute overflow-hidden transition-shadow ${
+          slotEl.className = `absolute overflow-hidden ${state.previewMode ? 'pointer-events-none' : 'transition-shadow'} ${
             slotData && slotData.objectUrl
               ? (state.organizeMode ? 'cursor-pointer' : 'cursor-grab active:cursor-grabbing')
-              : 'cursor-pointer slot-empty-pattern bg-studio-900/85 hover:bg-studio-850/90'
-          } ${isSelected ? 'slot-active-ring' : 'ring-1 ring-black/20'}`;
+              : state.previewMode
+                ? 'bg-studio-900/85'
+                : 'cursor-pointer slot-empty-pattern bg-studio-900/85 hover:bg-studio-850/90'
+          } ${state.previewMode ? '' : isSelected ? 'slot-active-ring' : 'ring-1 ring-black/20'}`;
 
           slotEl.style.left = `${ slotRect.x * pScale }px`;
           slotEl.style.top = `${ slotRect.y * pScale }px`;
@@ -1533,10 +1645,12 @@
             slotEl.appendChild(imgEl);
 
             // Subtle corner badge showing current zoom & slot label on hover
-            hudBadge = document.createElement('div');
-            hudBadge.className = 'absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-mono text-zinc-200 pointer-events-none opacity-0 hover:opacity-100 transition-opacity';
-            hudBadge.textContent = `${slotData.zoom.toFixed(2)}×`;
-            slotEl.appendChild(hudBadge);
+            if (!state.previewMode) {
+              hudBadge = document.createElement('div');
+              hudBadge.className = 'absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-mono text-zinc-200 pointer-events-none opacity-0 hover:opacity-100 transition-opacity';
+              hudBadge.textContent = `${slotData.zoom.toFixed(2)}×`;
+              slotEl.appendChild(hudBadge);
+            }
 
             // Pointer Drag to Pan inside Slot
             slotEl.addEventListener('pointerdown', (e) => {
@@ -1643,9 +1757,10 @@
 
           } else {
             // Empty Slot Placeholder UI
-            const emptyPrompt = document.createElement('div');
-            emptyPrompt.className = 'w-full h-full flex flex-col items-center justify-center p-3 text-center pointer-events-none';
-            emptyPrompt.innerHTML = `
+            if (!state.previewMode) {
+              const emptyPrompt = document.createElement('div');
+              emptyPrompt.className = 'w-full h-full flex flex-col items-center justify-center p-3 text-center pointer-events-none';
+              emptyPrompt.innerHTML = `
               <div class="w-8 h-8 rounded-full bg-studio-800/90 border border-zinc-700 flex items-center justify-center mb-1.5 text-zinc-400">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1656,7 +1771,8 @@
               <span class="text-[11px] font-semibold text-zinc-200">${slotRect.label}</span>
               <span class="text-[9px] text-zinc-500 mt-1">Drop photo or click</span>
             `;
-            slotEl.appendChild(emptyPrompt);
+              slotEl.appendChild(emptyPrompt);
+            }
 
             slotEl.addEventListener('click', (e) => {
               if (e.target.dataset.resizeHandle) return;
@@ -1672,7 +1788,7 @@
           }
 
           // Center-Anchored Interactive Resize Handle for Layout D Foreground Box
-          if (slotRect.isOverlay && slotData && !state.organizeMode) {
+          if (slotRect.isOverlay && slotData && !state.organizeMode && !state.previewMode) {
             const resizeHandle = document.createElement('div');
             resizeHandle.dataset.resizeHandle = 'true';
             resizeHandle.title = 'Drag to resize center-anchored overlay box';
@@ -1753,7 +1869,7 @@
         });
 
         // Layout E Seam Indicator Line at x = 1080px
-        if (isPanorama) {
+        if (isPanorama && !state.previewMode) {
           const seamLine = document.createElement('div');
           seamLine.className = 'absolute top-0 bottom-0 pointer-events-none z-20 border-l-2 border-dashed border-indigo-400/80 flex flex-col items-center justify-between py-2';
           seamLine.style.left = `${BASE_FRAME_WIDTH * pScale}px`;
@@ -1935,23 +2051,51 @@
       return { block, slot, slotRect };
     }
 
-    function setOrganizeMode(enabled) {
-      state.organizeMode = enabled;
+    function syncModeButtons() {
+      const idleClass = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5';
+      const selectedClass = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 transition flex items-center gap-1.5';
+      const organizeSelectedClass = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition flex items-center gap-1.5';
+      const editingSelected = !state.previewMode && state.activeMode === 'editing';
+      const organizeSelected = !state.previewMode && state.activeMode === 'organise';
+
+      const editingButton = document.getElementById('editingModeBtn');
+      editingButton.setAttribute('aria-pressed', String(editingSelected));
+      editingButton.className = editingSelected ? selectedClass : idleClass;
+
+      const organizeButton = document.getElementById('organizeModeBtn');
+      organizeButton.setAttribute('aria-pressed', String(organizeSelected));
+      organizeButton.className = organizeSelected ? organizeSelectedClass : idleClass;
+
+      const previewButton = document.getElementById('previewModeBtn');
+      previewButton.setAttribute('aria-pressed', String(state.previewMode));
+      previewButton.className = state.previewMode ? selectedClass : idleClass;
+      document.getElementById('previewBackBtn').classList.toggle('hidden', !state.previewMode);
+    }
+
+    function setActiveMode(mode) {
+      if (mode === 'preview') {
+        setPreviewMode(true);
+        return;
+      }
+      if (!state.previewMode && state.activeMode === mode) return;
+
+      state.previewMode = false;
+      state.activeMode = mode;
+      state.organizeMode = mode === 'organise';
       state.organizeSource = null;
       state.activeSelection = null;
-
-      const button = document.getElementById('organizeModeBtn');
-      button.setAttribute('aria-pressed', String(enabled));
-      document.getElementById('organizeModeLabel').textContent = enabled ? 'Exit organize' : 'Organize images';
-      button.className = enabled
-        ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition flex items-center gap-1.5'
-        : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5';
-      document.getElementById('workspaceTip').textContent = enabled
-        ? 'Organize mode: select an image, then a destination to move or swap it. Delete removes the selected image.'
+      document.body.classList.remove('preview-mode', 'preview-panning');
+      syncModeButtons();
+      syncWorkspaceZoomControl();
+      document.getElementById('workspaceTip').textContent = state.organizeMode
+        ? 'Organise: select an image, then a destination to move or swap it. Delete removes the selected image.'
         : 'Tip: Drop photos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.';
-
       renderWorkspace();
       updateInspectorHud();
+    }
+
+    function setOrganizeMode(enabled) {
+      setActiveMode(enabled ? 'organise' : 'editing');
     }
 
     function updateGuideStep() {
@@ -1984,6 +2128,34 @@
       document.getElementById('guideModeBtn').setAttribute('aria-expanded', 'false');
       document.querySelectorAll('.guide-highlight').forEach(el => el.classList.remove('guide-highlight'));
       document.getElementById('guideModeBtn').focus();
+    }
+
+    function setPreviewMode(enabled) {
+      if (!enabled) {
+        const returnMode = state.previewReturnMode;
+        setActiveMode(returnMode);
+        document.getElementById(returnMode === 'organise' ? 'organizeModeBtn' : 'editingModeBtn').focus();
+        return;
+      }
+      if (state.previewMode) return;
+
+      state.previewReturnMode = state.activeMode;
+      if (!document.getElementById('guidePanel').classList.contains('hidden')) closeGuide();
+      state.organizeMode = false;
+      state.organizeSource = null;
+      state.activeSelection = null;
+      state.previewPanX = 0;
+      state.previewPanY = 0;
+      state.previewZoom = getPreviewFitZoom();
+      state.previewMode = true;
+      document.body.classList.add('preview-mode');
+      document.getElementById('settingsMenu').classList.add('hidden');
+      document.getElementById('exportDropdownMenu').classList.add('hidden');
+      syncModeButtons();
+      syncWorkspaceZoomControl();
+      renderWorkspace();
+      updateInspectorHud();
+      document.getElementById('previewModeBtn').focus();
     }
 
     function setSlotImagePayload(slot, payload) {
@@ -2072,7 +2244,7 @@
         activeSlotContext.classList.add('flex');
         document.getElementById('activeSlotTitle').textContent = ctx && ctx.slot.objectUrl
           ? 'Image selected • choose a destination or delete'
-          : 'Organize images • select an image, then a destination';
+          : 'Organise • select an image, then a destination';
         photoScaleControls.classList.add('hidden');
         photoScaleControls.classList.remove('flex');
         overlayWrap.classList.add('hidden');
@@ -2490,9 +2662,54 @@
       const minimapViewport = document.getElementById('minimapViewport');
       let minimapPointerId = null;
       let minimapPointerOffset = 0;
+      let previewPointerId = null;
+      let previewPointerStart = null;
 
       workspace.addEventListener('scroll', updateMinimapViewport, { passive: true });
       window.addEventListener('resize', updateMinimapViewport);
+      workspace.addEventListener('pointerdown', (e) => {
+        if (!state.previewMode || e.button !== 0) return;
+        e.preventDefault();
+        previewPointerId = e.pointerId;
+        previewPointerStart = {
+          x: e.clientX,
+          y: e.clientY,
+          panX: state.previewPanX,
+          panY: state.previewPanY
+        };
+        workspace.classList.add('preview-panning');
+        workspace.setPointerCapture(e.pointerId);
+      });
+      workspace.addEventListener('pointermove', (e) => {
+        if (!state.previewMode || e.pointerId !== previewPointerId || !previewPointerStart) return;
+        state.previewPanX = previewPointerStart.panX + e.clientX - previewPointerStart.x;
+        state.previewPanY = previewPointerStart.panY + e.clientY - previewPointerStart.y;
+        applyPreviewPan();
+      });
+      const endPreviewPan = (e) => {
+        if (e.pointerId !== previewPointerId) return;
+        if (workspace.hasPointerCapture(e.pointerId)) workspace.releasePointerCapture(e.pointerId);
+        workspace.classList.remove('preview-panning');
+        previewPointerId = null;
+        previewPointerStart = null;
+      };
+      workspace.addEventListener('pointerup', endPreviewPan);
+      workspace.addEventListener('pointercancel', endPreviewPan);
+      workspace.addEventListener('wheel', (e) => {
+        if (!state.previewMode) return;
+        e.preventDefault();
+        const delta = e.deltaY || e.deltaX;
+        const sensitivity = e.ctrlKey ? 0.003 : 0.0015;
+        const nextZoom = Math.max(0.001, Math.min(0.48, state.previewZoom * Math.exp(-delta * sensitivity)));
+        const rect = workspace.getBoundingClientRect();
+        const offsetX = e.clientX - rect.left - workspace.clientWidth / 2;
+        const offsetY = e.clientY - rect.top - workspace.clientHeight / 2;
+        state.previewPanX = offsetX - ((offsetX - state.previewPanX) / state.previewZoom) * nextZoom;
+        state.previewPanY = offsetY - ((offsetY - state.previewPanY) / state.previewZoom) * nextZoom;
+        state.previewZoom = nextZoom;
+        syncWorkspaceZoomControl();
+        renderWorkspace();
+      }, { passive: false });
       minimapTrack.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -2567,8 +2784,18 @@
       const exportMenuBtn = document.getElementById('exportMenuBtn');
       const exportDropdownMenu = document.getElementById('exportDropdownMenu');
 
+      document.getElementById('editingModeBtn').addEventListener('click', () => {
+        setActiveMode('editing');
+      });
       document.getElementById('organizeModeBtn').addEventListener('click', () => {
-        setOrganizeMode(!state.organizeMode);
+        const alreadyOrganising = !state.previewMode && state.activeMode === 'organise';
+        setActiveMode(alreadyOrganising ? 'editing' : 'organise');
+      });
+      document.getElementById('previewModeBtn').addEventListener('click', () => {
+        setPreviewMode(true);
+      });
+      document.getElementById('previewBackBtn').addEventListener('click', () => {
+        setPreviewMode(false);
       });
 
       document.getElementById('guideModeBtn').addEventListener('click', openGuide);
@@ -2592,7 +2819,7 @@
         const target = e.target;
         const isTextEditing = target instanceof HTMLElement &&
           (target.isContentEditable || target instanceof HTMLInputElement && ['text', 'number', 'search', 'url', 'email', 'password'].includes(target.type) || target instanceof HTMLTextAreaElement);
-        if (!isTextEditing && (e.metaKey || e.ctrlKey) && !e.altKey) {
+        if (!state.previewMode && !isTextEditing && (e.metaKey || e.ctrlKey) && !e.altKey) {
           const key = e.key.toLowerCase();
           if (key === 'z') {
             e.preventDefault();
@@ -2928,6 +3155,12 @@
 
       // Workspace Preview Scale Slider
       document.getElementById('previewScaleSlider').addEventListener('input', (e) => {
+        if (state.previewMode) {
+          state.previewZoom = parseFloat(e.target.value) || 0.001;
+          syncWorkspaceZoomControl();
+          renderWorkspace();
+          return;
+        }
         beginHistoryAction();
         state.previewScale = parseFloat(e.target.value) || 0.28;
         document.getElementById('previewScaleLabel').textContent = `${Math.round(state.previewScale * 100)}%`;
