@@ -278,6 +278,14 @@
               <span>Show per-frame matte color picker</span>
             </label>
           </div>
+
+            <!-- Dangerous Settings -->
+            <div class="border-t border-studio-800 pt-3 space-y-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-rose-400">DANGEROUS</span>
+              <button id="clearAllFramesBtn" type="button" class="w-full px-3 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white border border-rose-500/50 transition">
+                Reset Strip
+              </button>
+            </div>
         </div>
       </div>
 
@@ -467,14 +475,8 @@
       </span>
     </div>
 
-    <!-- Right Reset & Workspace Preview Scale -->
+    <!-- Workspace Preview Scale -->
     <div class="flex items-center gap-3">
-      <button id="clearAllFramesBtn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-studio-850 hover:bg-rose-950/50 text-zinc-400 hover:text-rose-300 border border-studio-700 transition">
-        Reset Strip
-      </button>
-
-      <div class="h-4 w-[1px] bg-studio-800"></div>
-
       <div class="flex items-center gap-2">
         <span class="text-[11px] text-zinc-400">Preview Size</span>
         <input id="previewScaleSlider" type="range" min="0.18" max="0.48" step="0.01" value="0.28" class="w-24 cursor-pointer" />
@@ -501,6 +503,35 @@
       <button id="guideNextBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Next</button>
     </div>
   </section>
+
+  <!-- Reset Confirmation Dialog -->
+  <div id="resetStripDialog" class="hidden fixed inset-0 z-[60] items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="resetStripDialogTitle" aria-describedby="resetStripDialogDescription">
+    <button id="resetStripBackdrop" type="button" aria-label="Cancel reset" class="absolute inset-0 bg-black/80 backdrop-blur-sm cursor-default"></button>
+    <div class="relative w-full max-w-sm rounded-2xl bg-studio-900 border border-rose-500/40 shadow-2xl p-5">
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500/15 text-rose-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div>
+          <h2 id="resetStripDialogTitle" class="text-sm font-semibold text-white">Reset the entire strip?</h2>
+          <p id="resetStripDialogDescription" class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+            This will permanently delete all progress in the carousel: every uploaded photo and every frame or block change will be erased, and the strip will return to its default sequence.
+          </p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="cancelResetStripBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition">
+          Cancel
+        </button>
+        <button id="confirmResetStripBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 active:bg-rose-700 text-white border border-rose-500/50 transition">
+          Delete All & Reset
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- HIDDEN FILE INPUT FOR CLICK-TO-UPLOAD -->
   <input id="hiddenFileInput" type="file" accept="image/*" class="hidden" />
@@ -1973,6 +2004,19 @@
       updateInspectorHud();
     }
 
+    function resetCarouselProgress() {
+      (state.blocks || []).forEach((block) => {
+        Object.values(block.slots || {}).forEach((slot) => {
+          if (slot.objectUrl) {
+            imageElementCache.delete(slot.objectUrl);
+            URL.revokeObjectURL(slot.objectUrl);
+          }
+        });
+      });
+      setOrganizeMode(false);
+      initDefaultCarousel();
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initDefaultCarousel();
 
@@ -2265,10 +2309,42 @@
         renderWorkspace();
       });
 
-      // Reset Strip Button
-      document.getElementById('clearAllFramesBtn').addEventListener('click', () => {
-        initDefaultCarousel();
-        showToast('Carousel strip reset to default sequence.', false);
+      // Reset Strip Confirmation
+      const resetStripDialog = document.getElementById('resetStripDialog');
+      const clearAllFramesBtn = document.getElementById('clearAllFramesBtn');
+      const cancelResetStripBtn = document.getElementById('cancelResetStripBtn');
+      const confirmResetStripBtn = document.getElementById('confirmResetStripBtn');
+      let resetStripReturnFocus = null;
+
+      const closeResetStripDialog = () => {
+        resetStripDialog.classList.add('hidden');
+        resetStripDialog.classList.remove('flex');
+        document.removeEventListener('keydown', resetStripKeydown);
+        if (resetStripReturnFocus) resetStripReturnFocus.focus();
+      };
+
+      const resetStripKeydown = (e) => {
+        if (e.key === 'Escape') {
+          closeResetStripDialog();
+        }
+      };
+
+      clearAllFramesBtn.addEventListener('click', () => {
+        resetStripReturnFocus = clearAllFramesBtn;
+        settingsMenu.classList.add('hidden');
+        resetStripDialog.classList.remove('hidden');
+        resetStripDialog.classList.add('flex');
+        document.addEventListener('keydown', resetStripKeydown);
+        cancelResetStripBtn.focus();
+      });
+
+      cancelResetStripBtn.addEventListener('click', closeResetStripDialog);
+      document.getElementById('resetStripBackdrop').addEventListener('click', closeResetStripDialog);
+
+      confirmResetStripBtn.addEventListener('click', () => {
+        resetCarouselProgress();
+        closeResetStripDialog();
+        showToast('All progress deleted. Carousel strip reset to the default sequence.', false);
       });
 
       // Single Export Dropdown Options (ZIP or Individual PNGs)
