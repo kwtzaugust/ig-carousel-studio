@@ -7,15 +7,15 @@ For offline/local use, download the `index.html` file and open it with any brows
 ## What can I do?
 
 - Add frames from six layouts:
-  - **A** — full-frame photo
-  - **B** — top and bottom
-  - **C** — top, middle, and bottom
-  - **D** — background with an adjustable foreground overlay
-  - **E** — one wide panorama sliced into two frames
-  - **F** — blank matte
+  - **Full** — a full-frame photo
+  - **2-Stack** — top and bottom photos
+  - **3-Stack** — top, middle, and bottom photos
+  - **Pic in Pic** — background with an adjustable foreground overlay
+  - **Pano** — one wide panorama sliced into two frames
+  - **Color** — a blank matte frame
 - Drop or select photos inside slots.
 - Pan, zoom, replace, clear, or center-fit each photo.
-- Resize and style Layout D overlays.
+- Resize and style Pic in Pic overlays.
 - Switch, duplicate, move, or delete frame blocks.
 - Move or swap photos across slots with **Organize images**.
 - Undo and redo edits with the toolbar buttons or keyboard shortcuts.
@@ -30,6 +30,6 @@ For offline/local use, download the `index.html` file and open it with any brows
 - **Double-click** a photo to recenter and reset zoom.
 - Use **Undo** / **Redo** or **⌘Z** / **⌘⇧Z** (Mac), **Ctrl+Z** / **Ctrl+Y** (Windows/Linux) to step through edits.
 - Use **Settings** for output format, resolution, matte color, and gaps.
-- Frame E automatically exports as two numbered frames.
+- Pano automatically exports as two numbered frames.
 
 Photos stay in the browser and are not uploaded.
