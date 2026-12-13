@@ -1509,17 +1509,6 @@
 
         card.appendChild(stage);
 
-        // Card Footer Metadata
-        const footerMeta = document.createElement('div');
-        footerMeta.className = 'flex items-center justify-between px-1 text-[10px] font-mono text-zinc-500';
-        const outW = BASE_FRAME_WIDTH * state.exportScale;
-        const outH = state.frameHeight * state.exportScale;
-        footerMeta.innerHTML = `
-          <span>${isPanorama ? `Exports 2× (${outW}×${outH}px)` : `${outW}×${outH}px PNG`}</span>
-          <span>${block.bgColor.toUpperCase()}</span>
-        `;
-        card.appendChild(footerMeta);
-
         strip.appendChild(card);
       });
 
