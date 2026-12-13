@@ -170,7 +170,6 @@
       #editingModeBtn,
       #organizeModeBtn,
       #previewModeBtn,
-      #previewBackBtn,
       #settingsBtn,
       #exportMenuBtn {
         padding: 0.375rem 0.5rem;
@@ -189,10 +188,6 @@
       }
       #exportMenuBtn > svg:last-child { display: none; }
     }
-    .preview-mode #brandHeader,
-    .preview-mode #guideModeBtn,
-    .preview-mode #settingsDropdownWrap,
-    .preview-mode #exportDropdownWrap,
     .preview-mode #secondaryToolbar,
     .preview-mode #compositionMinimapPanel,
     .preview-mode #sequenceSummaryGroup,
@@ -258,13 +253,9 @@
         <span aria-hidden="true">🔀</span>
         <span class="compact-nav-label">Organise</span>
       </button>
-      <button id="previewModeBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
+      <button id="previewModeBtn" type="button" aria-pressed="false" title="Preview the strip; click again to return to the previous mode" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
         <span aria-hidden="true">◫</span>
         <span class="compact-nav-label">Preview</span>
-      </button>
-      <button id="previewBackBtn" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition flex items-center gap-1.5">
-        <span aria-hidden="true">←</span>
-        <span class="compact-nav-label">Back</span>
       </button>
 
       <!-- Settings Popover Wrapper -->
@@ -2069,7 +2060,9 @@
       const previewButton = document.getElementById('previewModeBtn');
       previewButton.setAttribute('aria-pressed', String(state.previewMode));
       previewButton.className = state.previewMode ? selectedClass : idleClass;
-      document.getElementById('previewBackBtn').classList.toggle('hidden', !state.previewMode);
+      previewButton.title = state.previewMode
+        ? 'Click again to return to the previous mode'
+        : 'Preview the strip; click again to return to the previous mode';
     }
 
     function setActiveMode(mode) {
@@ -2792,10 +2785,7 @@
         setActiveMode(alreadyOrganising ? 'editing' : 'organise');
       });
       document.getElementById('previewModeBtn').addEventListener('click', () => {
-        setPreviewMode(true);
-      });
-      document.getElementById('previewBackBtn').addEventListener('click', () => {
-        setPreviewMode(false);
+        setPreviewMode(!state.previewMode);
       });
 
       document.getElementById('guideModeBtn').addEventListener('click', openGuide);

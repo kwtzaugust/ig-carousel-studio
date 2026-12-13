@@ -17,7 +17,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Pan, zoom, replace, clear, or center-fit each photo.
 - Resize and style Pic in Pic overlays.
 - Switch, duplicate, move, or delete frame blocks.
-- Choose **Editing** (the default), **Organise**, or **Preview**; **Back** from Preview returns to the previously active mode.
+- Choose **Editing** (the default), **Organise**, or **Preview**; click the selected **Preview** button again to return to the previously active mode.
 - Move or swap photos across slots with **Organise**.
 - Use **Preview** for a clean, non-editable strip with zero inter-frame gap; drag to pan and zoom to fit or inspect the full sequence.
 - See the full frame sequence in the floating minimap and drag its viewport to scroll quickly.
