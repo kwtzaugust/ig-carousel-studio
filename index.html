@@ -328,6 +328,16 @@
   <div class="min-h-16 bg-studio-900/75 border-b border-studio-800 px-4 py-1.5 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20 backdrop-blur-md">
     <!-- Layout Adder Buttons Ordered Simple -> Complex, Blank Matte Last (A, B, C, D, E, F) -->
     <div id="layoutAdder" class="flex items-center gap-2 overflow-x-auto py-1 no-scrollbar">
+      <div class="flex items-center gap-1 border-r border-studio-700 pr-2 shrink-0" role="group" aria-label="Undo and redo">
+        <button id="undoBtn" type="button" disabled aria-label="Undo" title="Undo (⌘Z / Ctrl+Z)" class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-studio-850">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>
+          <span>Undo</span>
+        </button>
+        <button id="redoBtn" type="button" disabled aria-label="Redo" title="Redo (⌘⇧Z / Ctrl+Y)" class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium bg-studio-850 hover:bg-studio-800 text-zinc-200 border border-studio-700 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-studio-850">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h2"/></svg>
+          <span>Redo</span>
+        </button>
+      </div>
       <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-1 shrink-0">+ Add Frame:</span>
 
       <!-- Layout A: 1 Slot Full Frame -->
@@ -595,6 +605,147 @@
 
     // Cache loaded HTMLImageElements by objectUrl for instant canvas rendering
     const imageElementCache = new Map();
+    const undoHistory = [];
+    const redoHistory = [];
+    let historyActionOpen = false;
+    let historyActionSnapshot = null;
+
+    function captureProjectSnapshot() {
+      return {
+        frameHeight: state.frameHeight,
+        exportScale: state.exportScale,
+        slotGap: state.slotGap,
+        defaultBgColor: state.defaultBgColor,
+        showFrameColorPicker: state.showFrameColorPicker,
+        defaultOverlayW: state.defaultOverlayW,
+        defaultOverlayH: state.defaultOverlayH,
+        defaultOverlayLockAspect: state.defaultOverlayLockAspect,
+        defaultOverlayShadow: state.defaultOverlayShadow,
+        defaultOverlayBorder: state.defaultOverlayBorder,
+        defaultOverlayRatio: state.defaultOverlayRatio,
+        previewScale: state.previewScale,
+        blocks: JSON.parse(JSON.stringify(state.blocks))
+      };
+    }
+
+    function updateHistoryButtons() {
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
+      if (undoBtn) undoBtn.disabled = undoHistory.length === 0;
+      if (redoBtn) redoBtn.disabled = redoHistory.length === 0;
+    }
+
+    function cleanupUnusedImageUrls() {
+      const retainedUrls = new Set();
+      const collect = (snapshot) => {
+        snapshot.blocks.forEach(block => {
+          Object.values(block.slots).forEach(slot => {
+            if (slot.objectUrl) retainedUrls.add(slot.objectUrl);
+          });
+        });
+      };
+      state.blocks.forEach(block => {
+        Object.values(block.slots).forEach(slot => {
+          if (slot.objectUrl) retainedUrls.add(slot.objectUrl);
+        });
+      });
+      undoHistory.forEach(collect);
+      redoHistory.forEach(collect);
+
+      imageElementCache.forEach((_, objectUrl) => {
+        if (objectUrl.startsWith('blob:') && !retainedUrls.has(objectUrl)) {
+          imageElementCache.delete(objectUrl);
+          URL.revokeObjectURL(objectUrl);
+        }
+      });
+    }
+
+    function beginHistoryAction() {
+      if (historyActionOpen) return;
+      historyActionSnapshot = captureProjectSnapshot();
+      undoHistory.push(historyActionSnapshot);
+      historyActionOpen = true;
+      updateHistoryButtons();
+    }
+
+    function endHistoryAction() {
+      if (!historyActionOpen) return;
+      historyActionOpen = false;
+      clearTimeout(window.__historyWheelTimer);
+      const currentSnapshot = captureProjectSnapshot();
+      if (JSON.stringify(historyActionSnapshot) === JSON.stringify(currentSnapshot)) {
+        undoHistory.pop();
+      } else {
+        redoHistory.length = 0;
+      }
+      historyActionSnapshot = null;
+      cleanupUnusedImageUrls();
+      updateHistoryButtons();
+    }
+
+    function runHistoryAction(action) {
+      if (historyActionOpen) endHistoryAction();
+      beginHistoryAction();
+      try {
+        action();
+      } finally {
+        endHistoryAction();
+      }
+    }
+
+    function restoreProjectSnapshot(snapshot) {
+      state.frameHeight = snapshot.frameHeight;
+      state.exportScale = snapshot.exportScale;
+      state.slotGap = snapshot.slotGap;
+      state.defaultBgColor = snapshot.defaultBgColor;
+      state.showFrameColorPicker = snapshot.showFrameColorPicker;
+      state.defaultOverlayW = snapshot.defaultOverlayW;
+      state.defaultOverlayH = snapshot.defaultOverlayH;
+      state.defaultOverlayLockAspect = snapshot.defaultOverlayLockAspect;
+      state.defaultOverlayShadow = snapshot.defaultOverlayShadow;
+      state.defaultOverlayBorder = snapshot.defaultOverlayBorder;
+      state.defaultOverlayRatio = snapshot.defaultOverlayRatio;
+      state.previewScale = snapshot.previewScale;
+      state.blocks = JSON.parse(JSON.stringify(snapshot.blocks));
+      state.activeSelection = null;
+      state.organizeSource = null;
+
+      document.getElementById('aspectSelect').value = String(state.frameHeight);
+      document.getElementById('scaleSelect').value = String(state.exportScale);
+      document.getElementById('gapSlider').value = String(state.slotGap);
+      document.getElementById('gapValueLabel').textContent = `${state.slotGap}px`;
+      document.getElementById('globalBgInput').value = state.defaultBgColor;
+      document.getElementById('globalBgHex').textContent = state.defaultBgColor.toUpperCase();
+      document.getElementById('showFrameColorPicker').checked = state.showFrameColorPicker;
+      document.getElementById('defaultTplDW').value = state.defaultOverlayW;
+      document.getElementById('defaultTplDH').value = state.defaultOverlayH;
+      document.getElementById('defaultTplDLock').checked = state.defaultOverlayLockAspect;
+      document.getElementById('defaultTplDShadow').checked = state.defaultOverlayShadow;
+      document.getElementById('defaultTplDBorder').checked = state.defaultOverlayBorder;
+      document.getElementById('previewScaleSlider').value = String(state.previewScale);
+      document.getElementById('previewScaleLabel').textContent = `${Math.round(state.previewScale * 100)}%`;
+
+      renderWorkspace();
+      updateInspectorHud();
+    }
+
+    function undo() {
+      if (!undoHistory.length) return;
+      endHistoryAction();
+      redoHistory.push(captureProjectSnapshot());
+      restoreProjectSnapshot(undoHistory.pop());
+      cleanupUnusedImageUrls();
+      updateHistoryButtons();
+    }
+
+    function redo() {
+      if (!redoHistory.length) return;
+      endHistoryAction();
+      undoHistory.push(captureProjectSnapshot());
+      restoreProjectSnapshot(redoHistory.pop());
+      cleanupUnusedImageUrls();
+      updateHistoryButtons();
+    }
 
     /***************************************************************************
      * 2. TEMPLATE GEOMETRY DEFINITIONS (ORDERED A -> F)
@@ -804,21 +955,24 @@
         img.onload = () => {
           imageElementCache.set(objectUrl, img);
           const slot = block.slots[slotKey];
-          slot.objectUrl = objectUrl;
-          slot.fileName = displayName;
-          slot.naturalWidth = img.naturalWidth || img.width;
-          slot.naturalHeight = img.naturalHeight || img.height;
-          slot.zoom = 1.0;
-          slot.panX = 0;
-          slot.panY = 0;
+          runHistoryAction(() => {
+            slot.objectUrl = objectUrl;
+            slot.fileName = displayName;
+            slot.naturalWidth = img.naturalWidth || img.width;
+            slot.naturalHeight = img.naturalHeight || img.height;
+            slot.zoom = 1.0;
+            slot.panX = 0;
+            slot.panY = 0;
 
-          state.activeSelection = { blockId, slotKey };
-          renderWorkspace();
-          updateInspectorHud();
+            state.activeSelection = { blockId, slotKey };
+            renderWorkspace();
+            updateInspectorHud();
+          });
           resolve(true);
         };
 
         img.onerror = () => {
+          if (objectUrl.startsWith('blob:')) URL.revokeObjectURL(objectUrl);
           showToast('Could not load image file. Please try another photo.', false);
           resolve(false);
         };
@@ -924,9 +1078,11 @@
         colorInput.title = 'Frame background matte color';
         colorInput.className = 'w-4 h-4 rounded cursor-pointer bg-transparent border-0 p-0 mr-0.5';
         colorInput.addEventListener('input', (e) => {
+          beginHistoryAction();
           block.bgColor = e.target.value;
           stage.style.backgroundColor = block.bgColor;
         });
+        colorInput.addEventListener('change', endHistoryAction);
         if (state.showFrameColorPicker) controls.appendChild(colorInput);
 
         // Move Left Button
@@ -981,9 +1137,11 @@
             e.preventDefault();
             const fromIdx = state.draggedBlockIndex;
             state.draggedBlockIndex = null;
-            const [moved] = state.blocks.splice(fromIdx, 1);
-            state.blocks.splice(blockIndex, 0, moved);
-            renderWorkspace();
+            runHistoryAction(() => {
+              const [moved] = state.blocks.splice(fromIdx, 1);
+              state.blocks.splice(blockIndex, 0, moved);
+              renderWorkspace();
+            });
           }
         });
 
@@ -1007,9 +1165,12 @@
             sw.style.backgroundColor = hex;
             sw.title = `Set matte to ${hex}`;
             sw.addEventListener('click', () => {
-              block.bgColor = hex;
-              colorInput.value = hex;
-              stage.style.backgroundColor = hex;
+              if (block.bgColor === hex) return;
+              runHistoryAction(() => {
+                block.bgColor = hex;
+                colorInput.value = hex;
+                stage.style.backgroundColor = hex;
+              });
             });
             swatchBar.appendChild(sw);
           });
@@ -1127,6 +1288,7 @@
               const startY = e.clientY;
               const initialPanX = slotData.panX || 0;
               const initialPanY = slotData.panY || 0;
+              beginHistoryAction();
 
               slotEl.setPointerCapture(e.pointerId);
 
@@ -1147,13 +1309,16 @@
               };
 
               const onPointerUp = (upEvt) => {
-                slotEl.releasePointerCapture(upEvt.pointerId);
+                if (slotEl.hasPointerCapture(upEvt.pointerId)) slotEl.releasePointerCapture(upEvt.pointerId);
                 slotEl.removeEventListener('pointermove', onPointerMove);
                 slotEl.removeEventListener('pointerup', onPointerUp);
+                slotEl.removeEventListener('pointercancel', onPointerUp);
+                endHistoryAction();
               };
 
               slotEl.addEventListener('pointermove', onPointerMove);
               slotEl.addEventListener('pointerup', onPointerUp);
+              slotEl.addEventListener('pointercancel', onPointerUp);
             });
 
             // Double-click to recenter & reset zoom to 1.0x
@@ -1161,11 +1326,14 @@
               if (e.target.dataset.resizeHandle) return;
               e.stopPropagation();
               if (state.organizeMode) return;
-              slotData.zoom = 1.0;
-              slotData.panX = 0;
-              slotData.panY = 0;
-              renderWorkspace();
-              updateInspectorHud();
+              if (slotData.zoom === 1 && slotData.panX === 0 && slotData.panY === 0) return;
+              runHistoryAction(() => {
+                slotData.zoom = 1.0;
+                slotData.panX = 0;
+                slotData.panY = 0;
+                renderWorkspace();
+                updateInspectorHud();
+              });
             });
 
             // Mouse Wheel Scroll & Mac Trackpad Pinch-to-Zoom inside Slot
@@ -1173,6 +1341,9 @@
               e.preventDefault();
               e.stopPropagation();
               if (state.organizeMode) return;
+              beginHistoryAction();
+              clearTimeout(window.__historyWheelTimer);
+              window.__historyWheelTimer = setTimeout(endHistoryAction, 250);
               state.activeSelection = { blockId: block.id, slotKey: slotRect.key };
 
               // Normalize wheel delta across standard mouse wheels (deltaMode=1) and high-precision trackpads (deltaMode=0)
@@ -1256,6 +1427,7 @@
               const startY = e.clientY;
               const startW = slotData.customW || slotRect.w;
               const startH = slotData.customH || slotRect.h;
+              beginHistoryAction();
 
               resizeHandle.setPointerCapture(e.pointerId);
 
@@ -1295,13 +1467,16 @@
               };
 
               const onResizeUp = (upEvt) => {
-                resizeHandle.releasePointerCapture(upEvt.pointerId);
+                if (resizeHandle.hasPointerCapture(upEvt.pointerId)) resizeHandle.releasePointerCapture(upEvt.pointerId);
                 resizeHandle.removeEventListener('pointermove', onResizeMove);
                 resizeHandle.removeEventListener('pointerup', onResizeUp);
+                resizeHandle.removeEventListener('pointercancel', onResizeUp);
+                endHistoryAction();
               };
 
               resizeHandle.addEventListener('pointermove', onResizeMove);
               resizeHandle.addEventListener('pointerup', onResizeUp);
+              resizeHandle.addEventListener('pointercancel', onResizeUp);
             });
 
             slotEl.appendChild(resizeHandle);
@@ -1358,9 +1533,11 @@
      ***************************************************************************/
     function addFrameBlock(templateType) {
       const newBlock = createFrameBlock(templateType);
-      state.blocks.push(newBlock);
-      renderWorkspace();
-      updateInspectorHud();
+      runHistoryAction(() => {
+        state.blocks.push(newBlock);
+        renderWorkspace();
+        updateInspectorHud();
+      });
 
       // Smoothly scroll horizontal workspace to the newly added block
       const ws = document.getElementById('workspaceContainer');
@@ -1375,56 +1552,62 @@
       const block = state.blocks.find(b => b.id === blockId);
       if (!block || block.template === newTemplate) return;
 
-      // Preserve any existing loaded images in order so switching templates doesn't lose photos
-      const existingLoadedSlots = Object.values(block.slots).filter(s => s && s.objectUrl);
-      const newSlotDefs = getTemplateSlotRects(newTemplate, state.frameHeight, state.slotGap);
-      const updatedSlots = {};
+      runHistoryAction(() => {
+        // Preserve any existing loaded images in order so switching templates doesn't lose photos
+        const existingLoadedSlots = Object.values(block.slots).filter(s => s && s.objectUrl);
+        const newSlotDefs = getTemplateSlotRects(newTemplate, state.frameHeight, state.slotGap);
+        const updatedSlots = {};
 
-      newSlotDefs.forEach((def, idx) => {
-        const carryOver = existingLoadedSlots[idx];
-        updatedSlots[def.key] = {
-          key: def.key,
-          objectUrl: carryOver ? carryOver.objectUrl : null,
-          fileName: carryOver ? carryOver.fileName : null,
-          naturalWidth: carryOver ? carryOver.naturalWidth : 0,
-          naturalHeight: carryOver ? carryOver.naturalHeight : 0,
-          zoom: 1.0,
-          panX: 0,
-          panY: 0,
-          customW: def.isOverlay ? state.defaultOverlayW : null,
-          customH: def.isOverlay ? state.defaultOverlayH : null,
-          lockAspect: def.isOverlay ? state.defaultOverlayLockAspect : true,
-          aspectRatio: def.isOverlay ? (state.defaultOverlayW / state.defaultOverlayH) : 0.8,
-          overlayShadow: state.defaultOverlayShadow,
-          overlayBorder: state.defaultOverlayBorder
-        };
+        newSlotDefs.forEach((def, idx) => {
+          const carryOver = existingLoadedSlots[idx];
+          updatedSlots[def.key] = {
+            key: def.key,
+            objectUrl: carryOver ? carryOver.objectUrl : null,
+            fileName: carryOver ? carryOver.fileName : null,
+            naturalWidth: carryOver ? carryOver.naturalWidth : 0,
+            naturalHeight: carryOver ? carryOver.naturalHeight : 0,
+            zoom: 1.0,
+            panX: 0,
+            panY: 0,
+            customW: def.isOverlay ? state.defaultOverlayW : null,
+            customH: def.isOverlay ? state.defaultOverlayH : null,
+            lockAspect: def.isOverlay ? state.defaultOverlayLockAspect : true,
+            aspectRatio: def.isOverlay ? (state.defaultOverlayW / state.defaultOverlayH) : 0.8,
+            overlayShadow: state.defaultOverlayShadow,
+            overlayBorder: state.defaultOverlayBorder
+          };
+        });
+
+        block.template = newTemplate;
+        block.slots = updatedSlots;
+        state.activeSelection = null;
+        if (state.organizeSource && state.organizeSource.blockId === blockId) {
+          state.organizeSource = null;
+        }
+        renderWorkspace();
+        updateInspectorHud();
       });
-
-      block.template = newTemplate;
-      block.slots = updatedSlots;
-      state.activeSelection = null;
-      if (state.organizeSource && state.organizeSource.blockId === blockId) {
-        state.organizeSource = null;
-      }
-      renderWorkspace();
-      updateInspectorHud();
     }
 
     function moveBlock(index, delta) {
       const target = index + delta;
       if (target < 0 || target >= state.blocks.length) return;
-      const [moved] = state.blocks.splice(index, 1);
-      state.blocks.splice(target, 0, moved);
-      renderWorkspace();
+      runHistoryAction(() => {
+        const [moved] = state.blocks.splice(index, 1);
+        state.blocks.splice(target, 0, moved);
+        renderWorkspace();
+      });
     }
 
     function duplicateBlock(index) {
       const orig = state.blocks[index];
       if (!orig) return;
-      const clone = JSON.parse(JSON.stringify(orig));
-      clone.id = 'blk_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
-      state.blocks.splice(index + 1, 0, clone);
-      renderWorkspace();
+      runHistoryAction(() => {
+        const clone = JSON.parse(JSON.stringify(orig));
+        clone.id = 'blk_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
+        state.blocks.splice(index + 1, 0, clone);
+        renderWorkspace();
+      });
     }
 
     function deleteBlock(index) {
@@ -1432,16 +1615,18 @@
         showToast('At least 1 frame block must remain in the sequence.', false);
         return;
       }
-      const removed = state.blocks[index];
-      if (state.activeSelection && state.activeSelection.blockId === removed.id) {
-        state.activeSelection = null;
-      }
-      if (state.organizeSource && state.organizeSource.blockId === removed.id) {
-        state.organizeSource = null;
-      }
-      state.blocks.splice(index, 1);
-      renderWorkspace();
-      updateInspectorHud();
+      runHistoryAction(() => {
+        const removed = state.blocks[index];
+        if (state.activeSelection && state.activeSelection.blockId === removed.id) {
+          state.activeSelection = null;
+        }
+        if (state.organizeSource && state.organizeSource.blockId === removed.id) {
+          state.organizeSource = null;
+        }
+        state.blocks.splice(index, 1);
+        renderWorkspace();
+        updateInspectorHud();
+      });
     }
 
     function triggerFileDialogForSlot(blockId, slotKey) {
@@ -1574,13 +1759,15 @@
 
       const sourcePayload = getImagePayload(source);
       const targetPayload = target.objectUrl ? getImagePayload(target) : null;
-      setSlotImagePayload(target, sourcePayload);
-      setSlotImagePayload(source, targetPayload);
+      runHistoryAction(() => {
+        setSlotImagePayload(target, sourcePayload);
+        setSlotImagePayload(source, targetPayload);
 
-      state.organizeSource = null;
-      state.activeSelection = null;
-      renderWorkspace();
-      updateInspectorHud();
+        state.organizeSource = null;
+        state.activeSelection = null;
+        renderWorkspace();
+        updateInspectorHud();
+      });
     }
 
     function updateInspectorHud() {
@@ -2005,20 +2192,16 @@
     }
 
     function resetCarouselProgress() {
-      (state.blocks || []).forEach((block) => {
-        Object.values(block.slots || {}).forEach((slot) => {
-          if (slot.objectUrl) {
-            imageElementCache.delete(slot.objectUrl);
-            URL.revokeObjectURL(slot.objectUrl);
-          }
-        });
-      });
       setOrganizeMode(false);
       initDefaultCarousel();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       initDefaultCarousel();
+      updateHistoryButtons();
+
+      document.getElementById('undoBtn').addEventListener('click', undo);
+      document.getElementById('redoBtn').addEventListener('click', redo);
 
       // Settings & Export Popover Toggle Listeners
       const settingsBtn = document.getElementById('settingsBtn');
@@ -2048,6 +2231,23 @@
       });
 
       document.addEventListener('keydown', (e) => {
+        const target = e.target;
+        const isTextEditing = target instanceof HTMLElement &&
+          (target.isContentEditable || target instanceof HTMLInputElement && ['text', 'number', 'search', 'url', 'email', 'password'].includes(target.type) || target instanceof HTMLTextAreaElement);
+        if (!isTextEditing && (e.metaKey || e.ctrlKey) && !e.altKey) {
+          const key = e.key.toLowerCase();
+          if (key === 'z') {
+            e.preventDefault();
+            if (e.shiftKey) redo();
+            else undo();
+            return;
+          }
+          if (key === 'y' && e.ctrlKey) {
+            e.preventDefault();
+            redo();
+            return;
+          }
+        }
         if (e.key === 'Escape' && !document.getElementById('guidePanel').classList.contains('hidden')) {
           closeGuide();
           return;
@@ -2083,26 +2283,33 @@
 
       // Format / Aspect Ratio Select
       document.getElementById('aspectSelect').addEventListener('change', (e) => {
-        state.frameHeight = parseInt(e.target.value, 10) || 1350;
-        renderWorkspace();
-        updateInspectorHud();
+        runHistoryAction(() => {
+          state.frameHeight = parseInt(e.target.value, 10) || 1350;
+          renderWorkspace();
+          updateInspectorHud();
+        });
       });
 
       // Output Resolution Multiplier (1x / 2x)
       document.getElementById('scaleSelect').addEventListener('change', (e) => {
-        state.exportScale = parseInt(e.target.value, 10) || 1;
-        renderWorkspace();
+        runHistoryAction(() => {
+          state.exportScale = parseInt(e.target.value, 10) || 1;
+          renderWorkspace();
+        });
       });
 
       // Global Slot Gap Slider
       document.getElementById('gapSlider').addEventListener('input', (e) => {
+        beginHistoryAction();
         state.slotGap = parseInt(e.target.value, 10) || 0;
         document.getElementById('gapValueLabel').textContent = `${state.slotGap}px`;
         renderWorkspace();
       });
+      document.getElementById('gapSlider').addEventListener('change', endHistoryAction);
 
       // Default Matte Color Picker
       document.getElementById('globalBgInput').addEventListener('input', (e) => {
+        beginHistoryAction();
         const newColor = e.target.value;
         document.getElementById('globalBgHex').textContent = newColor.toUpperCase();
         state.blocks.forEach(b => {
@@ -2111,10 +2318,13 @@
         state.defaultBgColor = newColor;
         renderWorkspace();
       });
+      document.getElementById('globalBgInput').addEventListener('change', endHistoryAction);
 
       document.getElementById('showFrameColorPicker').addEventListener('change', (e) => {
-        state.showFrameColorPicker = e.target.checked;
-        renderWorkspace();
+        runHistoryAction(() => {
+          state.showFrameColorPicker = e.target.checked;
+          renderWorkspace();
+        });
       });
 
       // Layout D Defaults in Settings Menu
@@ -2159,58 +2369,68 @@
 
       state.defaultOverlayRatio = 680 / 850; // 4:5
 
-      defaultTplDW.addEventListener('change', () => syncDefaultTemplateDToBlocks('w'));
-      defaultTplDH.addEventListener('change', () => syncDefaultTemplateDToBlocks('h'));
+      defaultTplDW.addEventListener('change', () => runHistoryAction(() => syncDefaultTemplateDToBlocks('w')));
+      defaultTplDH.addEventListener('change', () => runHistoryAction(() => syncDefaultTemplateDToBlocks('h')));
       defaultTplDLock.addEventListener('change', (e) => {
-        state.defaultOverlayLockAspect = e.target.checked;
-        if (state.defaultOverlayLockAspect) {
-          state.defaultOverlayRatio = state.defaultOverlayW / state.defaultOverlayH;
-        }
-        state.blocks.forEach(b => {
-          if (b.template === 'D' && b.slots.fg) {
-            b.slots.fg.lockAspect = state.defaultOverlayLockAspect;
+        runHistoryAction(() => {
+          state.defaultOverlayLockAspect = e.target.checked;
+          if (state.defaultOverlayLockAspect) {
+            state.defaultOverlayRatio = state.defaultOverlayW / state.defaultOverlayH;
           }
+          state.blocks.forEach(b => {
+            if (b.template === 'D' && b.slots.fg) {
+              b.slots.fg.lockAspect = state.defaultOverlayLockAspect;
+            }
+          });
+          updateInspectorHud();
         });
-        updateInspectorHud();
       });
 
       document.getElementById('resetTplDDefaultBtn').addEventListener('click', () => {
-        state.defaultOverlayW = 680;
-        state.defaultOverlayH = 850;
-        state.defaultOverlayRatio = 0.8;
-        state.defaultOverlayLockAspect = true;
-        defaultTplDW.value = 680;
-        defaultTplDH.value = 850;
-        defaultTplDLock.checked = true;
-        syncDefaultTemplateDToBlocks('w');
+        runHistoryAction(() => {
+          state.defaultOverlayW = 680;
+          state.defaultOverlayH = 850;
+          state.defaultOverlayRatio = 0.8;
+          state.defaultOverlayLockAspect = true;
+          defaultTplDW.value = 680;
+          defaultTplDH.value = 850;
+          defaultTplDLock.checked = true;
+          syncDefaultTemplateDToBlocks('w');
+        });
       });
 
       document.getElementById('defaultTplDShadow').addEventListener('change', (e) => {
-        state.defaultOverlayShadow = e.target.checked;
-        state.blocks.forEach(b => {
-          if (b.template === 'D' && b.slots.fg) b.slots.fg.overlayShadow = state.defaultOverlayShadow;
+        runHistoryAction(() => {
+          state.defaultOverlayShadow = e.target.checked;
+          state.blocks.forEach(b => {
+            if (b.template === 'D' && b.slots.fg) b.slots.fg.overlayShadow = state.defaultOverlayShadow;
+          });
+          renderWorkspace();
+          updateInspectorHud();
         });
-        renderWorkspace();
-        updateInspectorHud();
       });
 
       document.getElementById('defaultTplDBorder').addEventListener('change', (e) => {
-        state.defaultOverlayBorder = e.target.checked;
-        state.blocks.forEach(b => {
-          if (b.template === 'D' && b.slots.fg) b.slots.fg.overlayBorder = state.defaultOverlayBorder;
+        runHistoryAction(() => {
+          state.defaultOverlayBorder = e.target.checked;
+          state.blocks.forEach(b => {
+            if (b.template === 'D' && b.slots.fg) b.slots.fg.overlayBorder = state.defaultOverlayBorder;
+          });
+          renderWorkspace();
+          updateInspectorHud();
         });
-        renderWorkspace();
-        updateInspectorHud();
       });
 
       // Active Slot Zoom Slider
       document.getElementById('activeZoomSlider').addEventListener('input', (e) => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
+        beginHistoryAction();
         ctx.slot.zoom = parseFloat(e.target.value) || 1.0;
         document.getElementById('activeZoomLabel').textContent = `${ctx.slot.zoom.toFixed(2)}×`;
         renderWorkspace();
       });
+      document.getElementById('activeZoomSlider').addEventListener('change', endHistoryAction);
 
       // Active Layout D Foreground Box Pixel Width / Height / Lock Aspect Controls
       document.getElementById('activeOverlayWInput').addEventListener('input', (e) => {
@@ -2218,61 +2438,74 @@
         if (!ctx || !ctx.slotRect || !ctx.slotRect.isOverlay) return;
         const val = parseInt(e.target.value, 10);
         if (!isNaN(val)) {
+          beginHistoryAction();
           applyOverlayDimensions(ctx.slot, val, ctx.slot.customH || ctx.slotRect.h, 'w');
           document.getElementById('activeOverlayHInput').value = ctx.slot.customH;
           renderWorkspace();
         }
       });
+      document.getElementById('activeOverlayWInput').addEventListener('change', endHistoryAction);
 
       document.getElementById('activeOverlayHInput').addEventListener('input', (e) => {
         const ctx = getActiveSlotContext();
         if (!ctx || !ctx.slotRect || !ctx.slotRect.isOverlay) return;
         const val = parseInt(e.target.value, 10);
         if (!isNaN(val)) {
+          beginHistoryAction();
           applyOverlayDimensions(ctx.slot, ctx.slot.customW || ctx.slotRect.w, val, 'h');
           document.getElementById('activeOverlayWInput').value = ctx.slot.customW;
           renderWorkspace();
         }
       });
+      document.getElementById('activeOverlayHInput').addEventListener('change', endHistoryAction);
 
       document.getElementById('toggleOverlayLockBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx || !ctx.slotRect || !ctx.slotRect.isOverlay) return;
-        ctx.slot.lockAspect = !ctx.slot.lockAspect;
-        if (ctx.slot.lockAspect) {
-          const w = ctx.slot.customW || ctx.slotRect.w;
-          const h = ctx.slot.customH || ctx.slotRect.h;
-          ctx.slot.aspectRatio = w / h;
-        }
-        updateInspectorHud();
+        runHistoryAction(() => {
+          ctx.slot.lockAspect = !ctx.slot.lockAspect;
+          if (ctx.slot.lockAspect) {
+            const w = ctx.slot.customW || ctx.slotRect.w;
+            const h = ctx.slot.customH || ctx.slotRect.h;
+            ctx.slot.aspectRatio = w / h;
+          }
+          updateInspectorHud();
+        });
       });
 
       // Layout D Overlay Shadow & Border Toggles
       document.getElementById('toggleOverlayShadowBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
-        ctx.slot.overlayShadow = !ctx.slot.overlayShadow;
-        renderWorkspace();
-        updateInspectorHud();
+        runHistoryAction(() => {
+          ctx.slot.overlayShadow = !ctx.slot.overlayShadow;
+          renderWorkspace();
+          updateInspectorHud();
+        });
       });
 
       document.getElementById('toggleOverlayBorderBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
-        ctx.slot.overlayBorder = !ctx.slot.overlayBorder;
-        renderWorkspace();
-        updateInspectorHud();
+        runHistoryAction(() => {
+          ctx.slot.overlayBorder = !ctx.slot.overlayBorder;
+          renderWorkspace();
+          updateInspectorHud();
+        });
       });
 
       // Active Slot Reset / Replace / Clear
       document.getElementById('resetSlotFitBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
-        ctx.slot.zoom = 1.0;
-        ctx.slot.panX = 0;
-        ctx.slot.panY = 0;
-        renderWorkspace();
-        updateInspectorHud();
+        if (ctx.slot.zoom === 1 && ctx.slot.panX === 0 && ctx.slot.panY === 0) return;
+        runHistoryAction(() => {
+          ctx.slot.zoom = 1.0;
+          ctx.slot.panX = 0;
+          ctx.slot.panY = 0;
+          renderWorkspace();
+          updateInspectorHud();
+        });
       });
 
       document.getElementById('replaceSlotPhotoBtn').addEventListener('click', () => {
@@ -2286,28 +2519,36 @@
         if (!ctx) return;
         if (state.organizeMode) {
           if (!ctx.slot.objectUrl) return;
-          setSlotImagePayload(ctx.slot, null);
-          state.organizeSource = null;
-          state.activeSelection = null;
-          renderWorkspace();
-          updateInspectorHud();
+          runHistoryAction(() => {
+            setSlotImagePayload(ctx.slot, null);
+            state.organizeSource = null;
+            state.activeSelection = null;
+            renderWorkspace();
+            updateInspectorHud();
+          });
           return;
         }
-        ctx.slot.objectUrl = null;
-        ctx.slot.fileName = null;
-        ctx.slot.zoom = 1.0;
-        ctx.slot.panX = 0;
-        ctx.slot.panY = 0;
-        renderWorkspace();
-        updateInspectorHud();
+        runHistoryAction(() => {
+          ctx.slot.objectUrl = null;
+          ctx.slot.fileName = null;
+          ctx.slot.naturalWidth = 0;
+          ctx.slot.naturalHeight = 0;
+          ctx.slot.zoom = 1.0;
+          ctx.slot.panX = 0;
+          ctx.slot.panY = 0;
+          renderWorkspace();
+          updateInspectorHud();
+        });
       });
 
       // Workspace Preview Scale Slider
       document.getElementById('previewScaleSlider').addEventListener('input', (e) => {
+        beginHistoryAction();
         state.previewScale = parseFloat(e.target.value) || 0.28;
         document.getElementById('previewScaleLabel').textContent = `${Math.round(state.previewScale * 100)}%`;
         renderWorkspace();
       });
+      document.getElementById('previewScaleSlider').addEventListener('change', endHistoryAction);
 
       // Reset Strip Confirmation
       const resetStripDialog = document.getElementById('resetStripDialog');
@@ -2342,7 +2583,7 @@
       document.getElementById('resetStripBackdrop').addEventListener('click', closeResetStripDialog);
 
       confirmResetStripBtn.addEventListener('click', () => {
-        resetCarouselProgress();
+        runHistoryAction(resetCarouselProgress);
         closeResetStripDialog();
         showToast('All progress deleted. Carousel strip reset to the default sequence.', false);
       });
