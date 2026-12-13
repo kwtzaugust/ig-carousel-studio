@@ -17,7 +17,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Pan, zoom, replace, clear, or center-fit each photo.
 - Resize and style Pic in Pic overlays.
 - Switch, duplicate, move, or delete frame blocks.
-- Move or swap photos across slots with **Organize images**.
+- Move or swap photos across slots with **Organise Images**.
 - See the full frame sequence in the floating minimap and drag its viewport to scroll quickly.
 - Adjust **Canvas Zoom** to see more of the composition while keeping a consistent frame gap; configure the gap in **Settings → Inter-Frame Gap**.
 - Undo and redo edits with the toolbar buttons or keyboard shortcuts.
