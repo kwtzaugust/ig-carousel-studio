@@ -492,6 +492,14 @@
         <span id="activeZoomLabel" class="text-xs font-mono text-zinc-200 w-11 text-right">1.00×</span>
       </div>
 
+      <div id="photoRotationControls" class="hidden items-center gap-2 border-l border-studio-800 pl-2.5">
+        <span class="text-[11px] text-zinc-400">Rotate</span>
+        <input id="activeRotationSlider" type="range" min="-180" max="180" step="1" value="0" class="w-20 sm:w-24 cursor-pointer" aria-label="Rotate image" />
+        <input id="activeRotationInput" type="number" min="-180" max="180" step="1" value="0" class="w-12 bg-studio-850 text-xs font-mono text-zinc-100 px-1.5 py-0.5 rounded border border-studio-700 focus:outline-none focus:border-indigo-500 text-right" aria-label="Image rotation in degrees" />
+        <span class="text-[10px] font-mono text-zinc-500">°</span>
+        <button id="rotateClockwiseBtn" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Rotate 90° clockwise" aria-label="Rotate image 90 degrees clockwise">+90°</button>
+      </div>
+
       <!-- Layout D Center-Anchored Foreground Box Size & Style Controls -->
       <div id="overlayToggleWrap" class="hidden items-center gap-2 border-l border-studio-800 pl-2.5">
         <span class="text-[11px] text-zinc-400">Box</span>
@@ -519,7 +527,7 @@
 
       <!-- Recenter / Replace / Clear Slot Buttons -->
       <div id="photoActionButtons" class="hidden items-center gap-1.5 border-l border-studio-800 pl-2.5">
-        <button id="resetSlotFitBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Reset to centered 1.0x cover fit">
+        <button id="resetSlotFitBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Reset image position, zoom, and rotation">
           Center Fit
         </button>
         <button id="replaceSlotPhotoBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition">
@@ -907,6 +915,7 @@
           zoom: 1.0,
           panX: 0,
           panY: 0,
+          rotation: 0,
           customW: def.isOverlay ? state.defaultOverlayW : null,
           customH: def.isOverlay ? state.defaultOverlayH : null,
           lockAspect: def.isOverlay ? state.defaultOverlayLockAspect : true,
@@ -976,17 +985,27 @@
       const slotW = Math.max(1, slotRect.w);
       const slotH = Math.max(1, slotRect.h);
 
-      // Minimum scale so the image covers both width and height of the slot
-      const minCoverScale = Math.max(slotW / imgW, slotH / imgH);
+      const rotation = Number.isFinite(slotData.rotation)
+        ? normalizeRotationDegrees(slotData.rotation)
+        : 0;
+      slotData.rotation = rotation;
+      const radians = rotation * Math.PI / 180;
+      const absCos = Math.abs(Math.cos(radians));
+      const absSin = Math.abs(Math.sin(radians));
+      const rotatedW = absCos * imgW + absSin * imgH;
+      const rotatedH = absSin * imgW + absCos * imgH;
+      const minCoverScale = Math.max(slotW / rotatedW, slotH / rotatedH);
       const zoom = Math.max(1.0, Math.min(4.0, slotData.zoom || 1.0));
       const effectiveScale = minCoverScale * zoom;
 
       const renderedW = imgW * effectiveScale;
       const renderedH = imgH * effectiveScale;
+      const rotatedBoundsW = rotatedW * effectiveScale;
+      const rotatedBoundsH = rotatedH * effectiveScale;
 
       // Maximum pan travel in either direction from center before an edge is exposed
-      const maxPanX = Math.max(0, (renderedW - slotW) / 2);
-      const maxPanY = Math.max(0, (renderedH - slotH) / 2);
+      const maxPanX = Math.max(0, (rotatedBoundsW - slotW) / 2);
+      const maxPanY = Math.max(0, (rotatedBoundsH - slotH) / 2);
 
       const clampedPanX = Math.max(-maxPanX, Math.min(maxPanX, slotData.panX || 0));
       const clampedPanY = Math.max(-maxPanY, Math.min(maxPanY, slotData.panY || 0));
@@ -1005,11 +1024,34 @@
         effectiveScale,
         renderedW,
         renderedH,
+        rotation,
         drawX,
         drawY,
         maxPanX,
         maxPanY
       };
+    }
+
+    function normalizeRotationDegrees(degrees) {
+      const normalized = ((degrees + 180) % 360 + 360) % 360 - 180;
+      return normalized === -180 && degrees > 0 ? 180 : normalized;
+    }
+
+    function drawSlotImage(ctx, img, slotRect, slotData, metrics, scale = 1) {
+      ctx.save();
+      ctx.translate(
+        (slotRect.x + slotRect.w / 2 + (slotData.panX || 0)) * scale,
+        (slotRect.y + slotRect.h / 2 + (slotData.panY || 0)) * scale
+      );
+      ctx.rotate(metrics.rotation * Math.PI / 180);
+      ctx.drawImage(
+        img,
+        -metrics.renderedW * scale / 2,
+        -metrics.renderedH * scale / 2,
+        metrics.renderedW * scale,
+        metrics.renderedH * scale
+      );
+      ctx.restore();
     }
 
     function renderCompositionMinimap() {
@@ -1076,13 +1118,7 @@
           const img = slotData && slotData.objectUrl ? imageElementCache.get(slotData.objectUrl) : null;
           const metrics = slotData && computeSlotCoverMetrics(slotData, slotRect);
           if (img && img.complete && img.naturalWidth && metrics) {
-            ctx.drawImage(
-              img,
-              slotRect.x + metrics.drawX,
-              slotRect.y + metrics.drawY,
-              metrics.renderedW,
-              metrics.renderedH
-            );
+            drawSlotImage(ctx, img, slotRect, slotData, metrics);
           } else {
             ctx.fillStyle = '#29292f';
             ctx.fillRect(visibleLeft, slotRect.y, visibleWidth, slotRect.h);
@@ -1263,6 +1299,7 @@
             slot.zoom = 1.0;
             slot.panX = 0;
             slot.panY = 0;
+            slot.rotation = 0;
 
             state.activeSelection = { blockId, slotKey };
             renderWorkspace();
@@ -1632,6 +1669,8 @@
               imgEl.style.height = `${metrics.renderedH * pScale}px`;
               imgEl.style.left = `${metrics.drawX * pScale}px`;
               imgEl.style.top = `${metrics.drawY * pScale}px`;
+              imgEl.style.transform = `rotate(${metrics.rotation}deg)`;
+              imgEl.style.transformOrigin = 'center';
             }
             slotEl.appendChild(imgEl);
 
@@ -1702,11 +1741,12 @@
               if (e.target.dataset.resizeHandle) return;
               e.stopPropagation();
               if (state.organizeMode) return;
-              if (slotData.zoom === 1 && slotData.panX === 0 && slotData.panY === 0) return;
+              if (slotData.zoom === 1 && slotData.panX === 0 && slotData.panY === 0 && !slotData.rotation) return;
               runHistoryAction(() => {
                 slotData.zoom = 1.0;
                 slotData.panX = 0;
                 slotData.panY = 0;
+                slotData.rotation = 0;
                 renderWorkspace();
                 updateInspectorHud();
               });
@@ -1950,6 +1990,7 @@
             zoom: 1.0,
             panX: 0,
             panY: 0,
+            rotation: 0,
             customW: def.isOverlay ? state.defaultOverlayW : null,
             customH: def.isOverlay ? state.defaultOverlayH : null,
             lockAspect: def.isOverlay ? state.defaultOverlayLockAspect : true,
@@ -2151,6 +2192,7 @@
       slot.zoom = payload ? payload.zoom : 1.0;
       slot.panX = payload ? payload.panX : 0;
       slot.panY = payload ? payload.panY : 0;
+      slot.rotation = payload ? payload.rotation || 0 : 0;
     }
 
     function handleOrganizeSlotClick(blockId, slotKey) {
@@ -2193,7 +2235,8 @@
         naturalHeight: slot.naturalHeight,
         zoom: slot.zoom,
         panX: slot.panX,
-        panY: slot.panY
+        panY: slot.panY,
+        rotation: slot.rotation || 0
       });
 
       const sourcePayload = getImagePayload(source);
@@ -2215,6 +2258,7 @@
       const organizeMode = state.organizeMode;
 
       const photoScaleControls = document.getElementById('photoScaleControls');
+      const photoRotationControls = document.getElementById('photoRotationControls');
       const photoActionButtons = document.getElementById('photoActionButtons');
       const overlayWrap = document.getElementById('overlayToggleWrap');
       const resetFitBtn = document.getElementById('resetSlotFitBtn');
@@ -2232,6 +2276,8 @@
           : 'Organise • select an image, then a destination';
         photoScaleControls.classList.add('hidden');
         photoScaleControls.classList.remove('flex');
+        photoRotationControls.classList.add('hidden');
+        photoRotationControls.classList.remove('flex');
         overlayWrap.classList.add('hidden');
         overlayWrap.classList.remove('flex');
 
@@ -2266,6 +2312,8 @@
       if (hasPhoto) {
         photoScaleControls.classList.remove('hidden');
         photoScaleControls.classList.add('flex');
+        photoRotationControls.classList.remove('hidden');
+        photoRotationControls.classList.add('flex');
         photoActionButtons.classList.remove('hidden');
         photoActionButtons.classList.add('flex');
 
@@ -2273,9 +2321,18 @@
         const zoomLabel = document.getElementById('activeZoomLabel');
         zoomSlider.value = ctx.slot.zoom || 1.0;
         zoomLabel.textContent = `${(ctx.slot.zoom || 1.0).toFixed(2)}×`;
+        const rotation = Number.isFinite(ctx.slot.rotation)
+          ? normalizeRotationDegrees(ctx.slot.rotation)
+          : 0;
+        ctx.slot.rotation = rotation;
+        document.getElementById('activeRotationSlider').value = rotation;
+        const rotationInput = document.getElementById('activeRotationInput');
+        if (document.activeElement !== rotationInput) rotationInput.value = rotation;
       } else {
         photoScaleControls.classList.add('hidden');
         photoScaleControls.classList.remove('flex');
+        photoRotationControls.classList.add('hidden');
+        photoRotationControls.classList.remove('flex');
         photoActionButtons.classList.add('hidden');
         photoActionButtons.classList.remove('flex');
       }
@@ -2393,12 +2450,7 @@
         ctx.rect(sx, sy, sw, sh);
         ctx.clip();
 
-        const imgDrawX = (slotRect.x + metrics.drawX) * scale;
-        const imgDrawY = (slotRect.y + metrics.drawY) * scale;
-        const imgDrawW = metrics.renderedW * scale;
-        const imgDrawH = metrics.renderedH * scale;
-
-        ctx.drawImage(img, imgDrawX, imgDrawY, imgDrawW, imgDrawH);
+        drawSlotImage(ctx, img, slotRect, slotData, metrics, scale);
         ctx.restore();
 
         // Optional border for Layout D overlay slot
@@ -3026,6 +3078,48 @@
       });
       document.getElementById('activeZoomSlider').addEventListener('change', endHistoryAction);
 
+      const updateActiveRotation = (value, preserveFocusedInput = false) => {
+        const ctx = getActiveSlotContext();
+        if (!ctx || !ctx.slot.objectUrl) return;
+        const rotation = Number(value);
+        if (!Number.isFinite(rotation)) return;
+        beginHistoryAction();
+        ctx.slot.rotation = Math.max(-180, Math.min(180, rotation));
+        document.getElementById('activeRotationSlider').value = ctx.slot.rotation;
+        const rotationInput = document.getElementById('activeRotationInput');
+        if (!preserveFocusedInput || document.activeElement !== rotationInput) {
+          rotationInput.value = ctx.slot.rotation;
+        }
+        renderWorkspace();
+      };
+      document.getElementById('activeRotationSlider').addEventListener('input', (e) => {
+        updateActiveRotation(e.target.value);
+      });
+      document.getElementById('activeRotationSlider').addEventListener('change', endHistoryAction);
+      const rotationInput = document.getElementById('activeRotationInput');
+      rotationInput.addEventListener('input', (e) => {
+        if (e.target.value !== '') updateActiveRotation(e.target.value, true);
+      });
+      rotationInput.addEventListener('change', (e) => {
+        const value = Number(e.target.value);
+        if (e.target.value === '' || !Number.isFinite(value)) {
+          updateInspectorHud();
+        } else {
+          updateActiveRotation(value);
+        }
+        endHistoryAction();
+      });
+      document.getElementById('rotateClockwiseBtn').addEventListener('click', () => {
+        const ctx = getActiveSlotContext();
+        if (!ctx || !ctx.slot.objectUrl) return;
+        runHistoryAction(() => {
+          const currentRotation = Number.isFinite(ctx.slot.rotation) ? ctx.slot.rotation : 0;
+          ctx.slot.rotation = normalizeRotationDegrees(currentRotation + 90);
+          renderWorkspace();
+          updateInspectorHud();
+        });
+      });
+
       // Active Layout D Foreground Box Pixel Width / Height / Lock Aspect Controls
       document.getElementById('activeOverlayWInput').addEventListener('input', (e) => {
         const ctx = getActiveSlotContext();
@@ -3092,11 +3186,12 @@
       document.getElementById('resetSlotFitBtn').addEventListener('click', () => {
         const ctx = getActiveSlotContext();
         if (!ctx) return;
-        if (ctx.slot.zoom === 1 && ctx.slot.panX === 0 && ctx.slot.panY === 0) return;
+        if (ctx.slot.zoom === 1 && ctx.slot.panX === 0 && ctx.slot.panY === 0 && !ctx.slot.rotation) return;
         runHistoryAction(() => {
           ctx.slot.zoom = 1.0;
           ctx.slot.panX = 0;
           ctx.slot.panY = 0;
+          ctx.slot.rotation = 0;
           renderWorkspace();
           updateInspectorHud();
         });
@@ -3130,6 +3225,7 @@
           ctx.slot.zoom = 1.0;
           ctx.slot.panX = 0;
           ctx.slot.panY = 0;
+          ctx.slot.rotation = 0;
           renderWorkspace();
           updateInspectorHud();
         });
