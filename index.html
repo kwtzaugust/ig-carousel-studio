@@ -677,8 +677,13 @@
       },
       {
         title: 'Rotate and refine',
-        description: 'With media selected, use Rotate for exact degrees or +90° for a quarter turn. Adjust Scale, use Center Fit to reset position and rotation, or Replace/Clear the media.',
+        description: 'With a photo or video selected, use Rotate for exact degrees or +90° for a quarter turn; transforms also apply to video exports. Adjust Scale, use Center Fit to reset position and rotation, or Replace/Clear the media.',
         selector: '[data-guide-target="rotation"]'
+      },
+      {
+        title: 'Play and trim videos',
+        description: 'Select a video to reveal its controls. Play the focused clip with audio (playback stops when focus changes), scrub, and set trim-in/out points.',
+        selector: '[data-guide-target="slot"]'
       },
       {
         title: 'Organise',
@@ -687,7 +692,7 @@
       },
       {
         title: 'Preview and export',
-        description: 'Use Preview to check the clean strip and click Preview again to return. Videos loop silently in Preview. Export still frames as PNG and video frames as MP4.',
+        description: 'Use Preview to check the clean strip and click Preview again to return. Videos loop silently in Preview. Video-containing frames export as MP4; still-only frames export as PNG.',
         selector: '#previewModeBtn'
       }
     ];
