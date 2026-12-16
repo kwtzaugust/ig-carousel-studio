@@ -17,7 +17,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Pan, zoom, replace, clear, or center-fit each photo or video.
 - Rotate media by entering a degree, dragging the Rotate slider, or using **+90°**.
 - Scrub video slots and set trim-in and trim-out points in the video editor bar.
-- Play a focused video slot in Editing; playback stops when focus changes.
+- Play a focused video slot with audio in Editing; playback stops when focus changes.
 - Resize and style Pic in Pic foreground boxes, including aspect-ratio lock, shadow, and border.
 - Switch, duplicate, move, or delete frame blocks.
 - Choose **Editing** (the default), **Organise**, or **Preview**; click the selected **Preview** button again to return to the previously active mode.
@@ -32,7 +32,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 
 Photos and videos stay in the browser and are not uploaded. Video decoding uses the browser's available codecs, so support for HEVC and camera-specific formats varies by browser and operating system. H.264 MP4/MOV are broadly supported; some ProRes, RAW, and other specialized camera recordings may not play.
 
-Video exports use the selected output dimensions and are recorded as H.264 MP4 when the browser supports MP4 encoding. Export duration is the longest trim range in the frame; shorter videos loop to fill it. Any source audio is mixed into the export, but Preview mode is silent. Video export runs in real time, so long trims take correspondingly longer to render.
+Video exports include slot positioning, scale, and rotation, use the selected output dimensions, and are recorded as H.264 MP4 when the browser supports MP4 encoding. Export duration is the longest trim range in the frame; shorter videos loop to fill it. Any source audio is mixed into the export, but Preview mode is silent. Video export runs in real time, so long trims take correspondingly longer to render.
 
 ## Recommended workflow
 
@@ -41,7 +41,7 @@ Video exports use the selected output dimensions and are recorded as H.264 MP4 w
 3. Select slots and add photos or videos. Drag to pan, scroll or pinch to zoom, and use **Center Fit** to reset media.
 4. Use the active-slot **Rotate** control for angled crops, or **+90°** for quick quarter turns.
 5. Use **Organise** to move or swap completed media placements between slots.
-6. Use the video editor bar to scrub and trim clips, then use **Preview** to check the silent looping strip.
+6. Select a video to play it with audio, scrub, and set trim points in the video editor bar. Use **Preview** to check the silent looping strip.
 7. Open **Settings** and **Export** to choose output options and download.
 
 ## Tips
