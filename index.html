@@ -235,7 +235,7 @@
       </div>
       <div class="truncate">
         <h1 class="text-sm font-semibold tracking-tight text-white truncate">Carousel Studio</h1>
-        <p class="text-[11px] text-zinc-400">v0.3</p>
+        <p class="text-[11px] text-zinc-400">v0.4</p>
       </div>
     </div>
 
@@ -399,15 +399,15 @@
           <button id="exportZipOptionBtn" class="w-full px-3.5 py-2 text-left text-xs hover:bg-studio-800 flex items-center justify-between text-zinc-100 transition">
             <div>
               <div class="font-semibold">ZIP Archive (.zip)</div>
-              <div class="text-[10px] text-zinc-400">Numbered lossless PNG bundle</div>
+              <div class="text-[10px] text-zinc-400">Numbered PNG and MP4 bundle</div>
             </div>
             <span class="text-[10px] font-mono bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded">ZIP</span>
           </button>
           <div class="my-1 border-t border-studio-800"></div>
           <button id="exportPngOptionBtn" class="w-full px-3.5 py-2 text-left text-xs hover:bg-studio-800 flex items-center justify-between text-zinc-100 transition">
             <div>
-              <div class="font-semibold">Open Gallery (Save to Photos)</div>
-              <div class="text-[10px] text-zinc-400">Tap to open, long-press to save</div>
+              <div class="font-semibold">Open Gallery (Save Frames)</div>
+              <div class="text-[10px] text-zinc-400">Preview and download PNGs or MP4s</div>
             </div>
             <span class="text-[10px] font-mono bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded">GALLERY</span>
           </button>
@@ -499,10 +499,10 @@
 
       <div id="photoRotationControls" data-guide-target="rotation" class="hidden items-center gap-2 border-l border-studio-800 pl-2.5">
         <span class="text-[11px] text-zinc-400">Rotate</span>
-        <input id="activeRotationSlider" type="range" min="-180" max="180" step="1" value="0" class="w-20 sm:w-24 cursor-pointer" aria-label="Rotate image" />
-        <input id="activeRotationInput" type="number" min="-180" max="180" step="1" value="0" class="w-12 bg-studio-850 text-xs font-mono text-zinc-100 px-1.5 py-0.5 rounded border border-studio-700 focus:outline-none focus:border-indigo-500 text-right" aria-label="Image rotation in degrees" />
+        <input id="activeRotationSlider" type="range" min="-180" max="180" step="1" value="0" class="w-20 sm:w-24 cursor-pointer" aria-label="Rotate media" />
+        <input id="activeRotationInput" type="number" min="-180" max="180" step="1" value="0" class="w-12 bg-studio-850 text-xs font-mono text-zinc-100 px-1.5 py-0.5 rounded border border-studio-700 focus:outline-none focus:border-indigo-500 text-right" aria-label="Media rotation in degrees" />
         <span class="text-[10px] font-mono text-zinc-500">°</span>
-        <button id="rotateClockwiseBtn" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Rotate 90° clockwise" aria-label="Rotate image 90 degrees clockwise">+90°</button>
+        <button id="rotateClockwiseBtn" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Rotate 90° clockwise" aria-label="Rotate media 90 degrees clockwise">+90°</button>
       </div>
 
       <!-- Layout D Center-Anchored Foreground Box Size & Style Controls -->
@@ -532,13 +532,13 @@
 
       <!-- Recenter / Replace / Clear Slot Buttons -->
       <div id="photoActionButtons" class="hidden items-center gap-1.5 border-l border-studio-800 pl-2.5">
-        <button id="resetSlotFitBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Reset image position, zoom, and rotation">
+        <button id="resetSlotFitBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition" title="Reset media position, zoom, and rotation">
           Center Fit
         </button>
         <button id="replaceSlotPhotoBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition">
           Replace
         </button>
-        <button id="clearSlotPhotoBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition" title="Remove photo from this slot">
+        <button id="clearSlotPhotoBtn" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition" title="Remove media from this slot">
           Clear
         </button>
       </div>
@@ -568,7 +568,7 @@
       <span id="sequenceSummaryText" class="font-mono text-zinc-300">5 Export Frames • 4 Blocks</span>
       <span class="hidden md:inline text-zinc-600">|</span>
       <span id="workspaceTip" class="hidden md:inline text-[11px] text-zinc-400">
-        Tip: Drop photos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.
+        Tip: Drop photos or videos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.
       </span>
     </div>
 
@@ -615,7 +615,7 @@
         <div>
           <h2 id="resetStripDialogTitle" class="text-sm font-semibold text-white">Reset the entire strip?</h2>
           <p id="resetStripDialogDescription" class="mt-1.5 text-xs leading-relaxed text-zinc-400">
-            This will permanently delete all progress in the carousel: every uploaded photo and every frame or block change will be erased, and the strip will return to its default sequence.
+            This will permanently delete all progress in the carousel: every uploaded photo or video and every frame or block change will be erased, and the strip will return to its default sequence.
           </p>
         </div>
       </div>
@@ -630,8 +630,26 @@
     </div>
   </div>
 
+  <!-- VIDEO-ONLY CONTROLS FOR THE FOCUSED VIDEO SLOT -->
+  <div id="videoEditorBar" class="hidden flex-wrap items-center gap-2.5 bg-studio-900/90 border-b border-studio-800 px-4 py-2 shrink-0">
+    <span class="text-[10px] font-semibold uppercase tracking-wider text-indigo-300">Video</span>
+    <button id="videoPlayToggleBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/30 transition" aria-label="Play focused video">Play</button>
+    <div class="flex min-w-48 flex-1 items-center gap-2">
+      <span id="videoCurrentTimeLabel" class="w-14 text-right text-[10px] font-mono text-zinc-400">0:00.00</span>
+      <input id="videoScrubber" type="range" min="0" max="1" step="0.01" value="0" class="min-w-24 flex-1 cursor-pointer" aria-label="Scrub video" />
+      <span id="videoDurationLabel" class="w-14 text-[10px] font-mono text-zinc-400">0:00.00</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <span class="text-[10px] text-zinc-500">Trim</span>
+      <span id="videoTrimInLabel" class="w-14 text-right text-[10px] font-mono text-zinc-300">0:00.00</span>
+      <button id="videoSetTrimInBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition">Set In</button>
+      <button id="videoSetTrimOutBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-medium bg-studio-850 hover:bg-studio-800 text-zinc-300 border border-studio-700 transition">Set Out</button>
+      <span id="videoTrimOutLabel" class="w-14 text-[10px] font-mono text-zinc-300">0:00.00</span>
+    </div>
+  </div>
+
   <!-- HIDDEN FILE INPUT FOR CLICK-TO-UPLOAD -->
-  <input id="hiddenFileInput" type="file" accept="image/*" class="hidden" />
+  <input id="hiddenFileInput" type="file" accept="image/*,video/*,.mov,.mp4,.m4v,.3gp,.mts,.m2ts,.avi,.mkv" class="hidden" />
 
   <!-- EXPORT PROGRESS & STATUS TOAST -->
   <div id="statusToast" class="fixed bottom-14 right-5 z-50 hidden items-center gap-2.5 bg-studio-900/95 border border-indigo-500/50 text-zinc-100 px-4 py-2.5 rounded-xl shadow-2xl backdrop-blur-md">
@@ -658,23 +676,28 @@
         selector: '[data-guide-target="reorder"]'
       },
       {
-        title: 'Add and reposition images',
-        description: 'Click an empty slot or drop in a photo. Drag to pan, scroll or pinch to zoom, and double-click to recenter and reset zoom.',
+        title: 'Add and reposition media',
+        description: 'Click an empty slot or drop in a photo or video. Drag to pan, scroll or pinch to zoom, and double-click to recenter and reset zoom.',
         selector: '[data-guide-target="slot"]'
       },
       {
         title: 'Rotate and refine',
-        description: 'With a photo selected, use Rotate for exact degrees or +90° for a quarter turn. Adjust Scale, use Center Fit to reset position and rotation, or Replace/Clear the photo.',
+        description: 'With a photo or video selected, use Rotate for exact degrees or +90° for a quarter turn; transforms also apply to video exports. Adjust Scale, use Center Fit to reset position and rotation, or Replace/Clear the media.',
         selector: '[data-guide-target="rotation"]'
       },
       {
+        title: 'Play and trim videos',
+        description: 'Select a video to reveal its controls. Play the focused clip with audio (playback stops when focus changes), scrub, and set trim-in/out points.',
+        selector: '[data-guide-target="slot"]'
+      },
+      {
         title: 'Organise',
-        description: 'Select Organise, then click a photo and a destination slot to move or swap images. This is the fastest way to refine the completed sequence.',
+        description: 'Select Organise, then click media and a destination slot to move or swap it. This is the fastest way to refine the completed sequence.',
         selector: '#organizeModeBtn'
       },
       {
         title: 'Preview and export',
-        description: 'Use Preview to check the clean strip and click Preview again to return. Adjust output settings, then export a numbered PNG ZIP or open the gallery to save frames individually.',
+        description: 'Use Preview to check the clean strip and click Preview again to return. Videos loop silently in Preview. Video-containing frames export as MP4; still-only frames export as PNG.',
         selector: '#previewModeBtn'
       }
     ];
@@ -707,8 +730,9 @@
       draggedBlockIndex: null   // For reordering blocks via HTML5 drag-and-drop
     };
 
-    // Cache loaded HTMLImageElements by objectUrl for instant canvas rendering
+    // Cache still images and video posters for minimap rendering.
     const imageElementCache = new Map();
+    let activeEditorVideo = null;
     const undoHistory = [];
     const redoHistory = [];
     let historyActionOpen = false;
@@ -924,9 +948,14 @@
         slots[def.key] = {
           key: def.key,
           objectUrl: null,
+          mediaType: null,
           fileName: null,
           naturalWidth: 0,
           naturalHeight: 0,
+          videoDuration: 0,
+          trimStart: 0,
+          trimEnd: 0,
+          videoPosterUrl: null,
           zoom: 1.0,
           panX: 0,
           panY: 0,
@@ -1280,8 +1309,15 @@
     }
 
     /***************************************************************************
-     * 4. IMAGE LOADING HELPER (ZERO COMPRESSION)
+     * 4. MEDIA LOADING HELPERS
      ***************************************************************************/
+    function isVideoFile(file) {
+      return Boolean(file && (
+        file.type.startsWith('video/') ||
+        /\.(3gp|avi|m2ts|m4v|mkv|mov|mp4|mts)$/i.test(file.name || '')
+      ));
+    }
+
     function loadImageintoSlot(blockId, slotKey, fileOrUrl, displayName = 'Photo') {
       if (state.organizeMode) return Promise.resolve(false);
       const block = state.blocks.find(b => b.id === blockId);
@@ -1308,9 +1344,14 @@
           const slot = block.slots[slotKey];
           runHistoryAction(() => {
             slot.objectUrl = objectUrl;
+            slot.mediaType = 'image';
             slot.fileName = displayName;
             slot.naturalWidth = img.naturalWidth || img.width;
             slot.naturalHeight = img.naturalHeight || img.height;
+            slot.videoDuration = 0;
+            slot.trimStart = 0;
+            slot.trimEnd = 0;
+            slot.videoPosterUrl = null;
             slot.zoom = 1.0;
             slot.panX = 0;
             slot.panY = 0;
@@ -1333,12 +1374,94 @@
       });
     }
 
+    function loadVideoIntoSlot(blockId, slotKey, file) {
+      if (state.organizeMode) return Promise.resolve(false);
+      const block = state.blocks.find(item => item.id === blockId);
+      if (!block || !block.slots[slotKey]) return Promise.resolve(false);
+
+      const objectUrl = URL.createObjectURL(file);
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.muted = true;
+      video.playsInline = true;
+
+      return new Promise(resolve => {
+        let settled = false;
+        const fail = () => {
+          if (settled) return;
+          settled = true;
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+          URL.revokeObjectURL(objectUrl);
+          showToast('This browser could not decode this video. Try an H.264 MP4/MOV; HEVC support depends on the browser and operating system.', false);
+          resolve(false);
+        };
+
+        video.addEventListener('error', fail, { once: true });
+        video.addEventListener('loadeddata', () => {
+          const duration = video.duration;
+          if (!Number.isFinite(duration) || duration <= 0) {
+            fail();
+            return;
+          }
+
+          let posterUrl;
+          try {
+            const posterCanvas = document.createElement('canvas');
+            posterCanvas.width = Math.min(320, video.videoWidth);
+            posterCanvas.height = Math.max(1, Math.round(video.videoHeight * posterCanvas.width / video.videoWidth));
+            posterCanvas.getContext('2d').drawImage(video, 0, 0, posterCanvas.width, posterCanvas.height);
+            posterUrl = posterCanvas.toDataURL('image/jpeg', 0.82);
+          } catch (error) {
+            fail();
+            return;
+          }
+
+          const poster = new Image();
+          poster.onload = () => {
+            if (settled) return;
+            settled = true;
+            video.removeEventListener('error', fail);
+            imageElementCache.set(objectUrl, poster);
+            const slot = block.slots[slotKey];
+            runHistoryAction(() => {
+              slot.objectUrl = objectUrl;
+              slot.mediaType = 'video';
+              slot.fileName = file.name || 'Local Video';
+              slot.naturalWidth = video.videoWidth;
+              slot.naturalHeight = video.videoHeight;
+              slot.videoDuration = duration;
+              slot.trimStart = 0;
+              slot.trimEnd = duration;
+              slot.videoPosterUrl = posterUrl;
+              slot.zoom = 1.0;
+              slot.panX = 0;
+              slot.panY = 0;
+              slot.rotation = 0;
+              state.activeSelection = { blockId, slotKey };
+              renderWorkspace();
+              updateInspectorHud();
+            });
+            video.pause();
+            video.removeAttribute('src');
+            video.load();
+            resolve(true);
+          };
+          poster.onerror = fail;
+          poster.src = posterUrl;
+        }, { once: true });
+        video.src = objectUrl;
+      });
+    }
+
     /***************************************************************************
      * 5. WORKSPACE RENDERER & INTERACTIVE GESTURES
      ***************************************************************************/
     function renderWorkspace() {
       const strip = document.getElementById('carouselStrip');
       const workspace = document.getElementById('workspaceContainer');
+      stopEditorVideoPlayback();
       const previousScrollLeft = workspace.scrollLeft;
       const previousScrollTop = workspace.scrollTop;
       strip.innerHTML = '';
@@ -1665,29 +1788,74 @@
             e.stopPropagation();
             if (state.organizeMode) return;
             const files = e.dataTransfer && e.dataTransfer.files;
-            if (files && files.length > 0 && files[0].type.startsWith('image/')) {
-              loadImageintoSlot(block.id, slotRect.key, files[0]);
+            if (files && files.length > 0) {
+              const file = files[0];
+              if (isVideoFile(file)) loadVideoIntoSlot(block.id, slotRect.key, file);
+              else if (file.type.startsWith('image/')) loadImageintoSlot(block.id, slotRect.key, file);
             }
           });
 
-          let imgEl = null;
+          let mediaEl = null;
           let hudBadge = null;
 
           if (slotData && slotData.objectUrl) {
             const metrics = computeSlotCoverMetrics(slotData, slotRect);
-            imgEl = document.createElement('img');
-            imgEl.src = slotData.objectUrl;
-            imgEl.draggable = false;
-            imgEl.className = 'absolute max-w-none pointer-events-none select-none';
-            if (metrics) {
-              imgEl.style.width = `${metrics.renderedW * pScale}px`;
-              imgEl.style.height = `${metrics.renderedH * pScale}px`;
-              imgEl.style.left = `${metrics.drawX * pScale}px`;
-              imgEl.style.top = `${metrics.drawY * pScale}px`;
-              imgEl.style.transform = `rotate(${metrics.rotation}deg)`;
-              imgEl.style.transformOrigin = 'center';
+            const isVideo = slotData.mediaType === 'video';
+            mediaEl = document.createElement(isVideo ? 'video' : 'img');
+            mediaEl.src = slotData.objectUrl;
+            mediaEl.draggable = false;
+            mediaEl.className = 'absolute max-w-none pointer-events-none select-none';
+            if (isVideo) {
+              mediaEl.dataset.blockId = block.id;
+              mediaEl.dataset.slotKey = slotRect.key;
+              mediaEl.preload = 'auto';
+              mediaEl.poster = slotData.videoPosterUrl || '';
+              mediaEl.playsInline = true;
+              mediaEl.muted = state.previewMode;
+              mediaEl.autoplay = state.previewMode;
+              mediaEl.addEventListener('loadedmetadata', () => {
+                const trimStart = Math.max(0, Math.min(slotData.trimStart || 0, mediaEl.duration));
+                if (Math.abs(mediaEl.currentTime - trimStart) > 0.05) mediaEl.currentTime = trimStart;
+                if (state.previewMode) {
+                  mediaEl.play().catch(error => {
+                    console.error(error);
+                    showToast('Could not play this video in Preview mode.', false);
+                  });
+                }
+                if (
+                  state.activeSelection &&
+                  state.activeSelection.blockId === block.id &&
+                  state.activeSelection.slotKey === slotRect.key
+                ) syncVideoEditorBar(getActiveSlotContext());
+              });
+              mediaEl.addEventListener('timeupdate', () => {
+                const trimStart = Math.max(0, slotData.trimStart || 0);
+                const trimEnd = Math.min(slotData.trimEnd || mediaEl.duration, mediaEl.duration);
+                if (state.previewMode && mediaEl.currentTime >= trimEnd - 0.04) {
+                  mediaEl.currentTime = trimStart;
+                  mediaEl.play().catch(error => {
+                    console.error(error);
+                    showToast('Could not loop this video in Preview mode.', false);
+                  });
+                } else if (activeEditorVideo === mediaEl && mediaEl.currentTime >= trimEnd) {
+                  stopEditorVideoPlayback();
+                }
+                if (
+                  state.activeSelection &&
+                  state.activeSelection.blockId === block.id &&
+                  state.activeSelection.slotKey === slotRect.key
+                ) syncVideoEditorBar(getActiveSlotContext());
+              });
             }
-            slotEl.appendChild(imgEl);
+            if (metrics) {
+              mediaEl.style.width = `${metrics.renderedW * pScale}px`;
+              mediaEl.style.height = `${metrics.renderedH * pScale}px`;
+              mediaEl.style.left = `${metrics.drawX * pScale}px`;
+              mediaEl.style.top = `${metrics.drawY * pScale}px`;
+              mediaEl.style.transform = `rotate(${metrics.rotation}deg)`;
+              mediaEl.style.transformOrigin = 'center';
+            }
+            slotEl.appendChild(mediaEl);
 
             // Subtle corner badge showing current zoom & slot label on hover
             if (!state.previewMode) {
@@ -1730,10 +1898,10 @@
                   .find(r => r.key === slotRect.key) || slotRect;
                 const updatedMetrics = computeSlotCoverMetrics(slotData, currentRect);
                 if (updatedMetrics) {
-                  imgEl.style.width = `${updatedMetrics.renderedW * pScale}px`;
-                  imgEl.style.height = `${updatedMetrics.renderedH * pScale}px`;
-                  imgEl.style.left = `${updatedMetrics.drawX * pScale}px`;
-                  imgEl.style.top = `${updatedMetrics.drawY * pScale}px`;
+                  mediaEl.style.width = `${updatedMetrics.renderedW * pScale}px`;
+                  mediaEl.style.height = `${updatedMetrics.renderedH * pScale}px`;
+                  mediaEl.style.left = `${updatedMetrics.drawX * pScale}px`;
+                  mediaEl.style.top = `${updatedMetrics.drawY * pScale}px`;
                 }
                 renderCompositionMinimap();
               };
@@ -1788,10 +1956,10 @@
                 .find(r => r.key === slotRect.key) || slotRect;
               const updatedMetrics = computeSlotCoverMetrics(slotData, currentRect);
               if (updatedMetrics) {
-                imgEl.style.width = `${updatedMetrics.renderedW * pScale}px`;
-                imgEl.style.height = `${updatedMetrics.renderedH * pScale}px`;
-                imgEl.style.left = `${updatedMetrics.drawX * pScale}px`;
-                imgEl.style.top = `${updatedMetrics.drawY * pScale}px`;
+                mediaEl.style.width = `${updatedMetrics.renderedW * pScale}px`;
+                mediaEl.style.height = `${updatedMetrics.renderedH * pScale}px`;
+                mediaEl.style.left = `${updatedMetrics.drawX * pScale}px`;
+                mediaEl.style.top = `${updatedMetrics.drawY * pScale}px`;
                 hudBadge.textContent = `${slotData.zoom.toFixed(2)}×`;
                 hudBadge.classList.remove('opacity-0');
                 clearTimeout(slotEl.__badgeHideTimer);
@@ -1815,7 +1983,7 @@
                 </svg>
               </div>
               <span class="text-[11px] font-semibold text-zinc-200">${slotRect.label}</span>
-              <span class="text-[9px] text-zinc-500 mt-1">Drop photo or click</span>
+              <span class="text-[9px] text-zinc-500 mt-1">Drop photo/video or click</span>
             `;
               slotEl.appendChild(emptyPrompt);
             }
@@ -1881,13 +2049,13 @@
                   slotEl.style.width = `${updatedRect.w * pScale}px`;
                   slotEl.style.height = `${updatedRect.h * pScale}px`;
 
-                  if (imgEl && slotData.objectUrl) {
+                  if (mediaEl && slotData.objectUrl) {
                     const updatedMetrics = computeSlotCoverMetrics(slotData, updatedRect);
                     if (updatedMetrics) {
-                      imgEl.style.width = `${updatedMetrics.renderedW * pScale}px`;
-                      imgEl.style.height = `${updatedMetrics.renderedH * pScale}px`;
-                      imgEl.style.left = `${updatedMetrics.drawX * pScale}px`;
-                      imgEl.style.top = `${updatedMetrics.drawY * pScale}px`;
+                      mediaEl.style.width = `${updatedMetrics.renderedW * pScale}px`;
+                      mediaEl.style.height = `${updatedMetrics.renderedH * pScale}px`;
+                      mediaEl.style.left = `${updatedMetrics.drawX * pScale}px`;
+                      mediaEl.style.top = `${updatedMetrics.drawY * pScale}px`;
                     }
                   }
                 }
@@ -1999,9 +2167,14 @@
           updatedSlots[def.key] = {
             key: def.key,
             objectUrl: carryOver ? carryOver.objectUrl : null,
+            mediaType: carryOver ? carryOver.mediaType : null,
             fileName: carryOver ? carryOver.fileName : null,
             naturalWidth: carryOver ? carryOver.naturalWidth : 0,
             naturalHeight: carryOver ? carryOver.naturalHeight : 0,
+            videoDuration: carryOver ? carryOver.videoDuration || 0 : 0,
+            trimStart: carryOver ? carryOver.trimStart || 0 : 0,
+            trimEnd: carryOver ? carryOver.trimEnd || 0 : 0,
+            videoPosterUrl: carryOver ? carryOver.videoPosterUrl || null : null,
             zoom: 1.0,
             panX: 0,
             panY: 0,
@@ -2073,7 +2246,9 @@
       fileInput.onchange = (e) => {
         const file = e.target.files && e.target.files[0];
         if (file) {
-          loadImageintoSlot(blockId, slotKey, file);
+          if (isVideoFile(file)) loadVideoIntoSlot(blockId, slotKey, file);
+          else if (file.type.startsWith('image/')) loadImageintoSlot(blockId, slotKey, file);
+          else showToast('Choose a supported image or video file.', false);
         }
       };
       fileInput.click();
@@ -2129,8 +2304,8 @@
       syncModeButtons();
       syncWorkspaceZoomControl();
       document.getElementById('workspaceTip').textContent = state.organizeMode
-        ? 'Organise: select an image, then a destination to move or swap it. Delete removes the selected image.'
-        : 'Tip: Drop photos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.';
+        ? 'Organise: select media, then a destination to move or swap it. Delete removes the selected media.'
+        : 'Tip: Drop photos or videos into any slot. Drag to pan, or scroll mouse wheel / trackpad to scale in and out.';
       renderWorkspace();
       updateInspectorHud();
     }
@@ -2201,9 +2376,14 @@
 
     function setSlotImagePayload(slot, payload) {
       slot.objectUrl = payload ? payload.objectUrl : null;
+      slot.mediaType = payload ? payload.mediaType : null;
       slot.fileName = payload ? payload.fileName : null;
       slot.naturalWidth = payload ? payload.naturalWidth : 0;
       slot.naturalHeight = payload ? payload.naturalHeight : 0;
+      slot.videoDuration = payload ? payload.videoDuration || 0 : 0;
+      slot.trimStart = payload ? payload.trimStart || 0 : 0;
+      slot.trimEnd = payload ? payload.trimEnd || 0 : 0;
+      slot.videoPosterUrl = payload ? payload.videoPosterUrl || null : null;
       slot.zoom = payload ? payload.zoom : 1.0;
       slot.panX = payload ? payload.panX : 0;
       slot.panY = payload ? payload.panY : 0;
@@ -2245,9 +2425,14 @@
 
       const getImagePayload = (slot) => ({
         objectUrl: slot.objectUrl,
+        mediaType: slot.mediaType,
         fileName: slot.fileName,
         naturalWidth: slot.naturalWidth,
         naturalHeight: slot.naturalHeight,
+        videoDuration: slot.videoDuration || 0,
+        trimStart: slot.trimStart || 0,
+        trimEnd: slot.trimEnd || 0,
+        videoPosterUrl: slot.videoPosterUrl || null,
         zoom: slot.zoom,
         panX: slot.panX,
         panY: slot.panY,
@@ -2267,10 +2452,79 @@
       });
     }
 
+    function formatMediaTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+      const centiseconds = Math.floor(seconds * 100);
+      const wholeSeconds = Math.floor(centiseconds / 100);
+      const minutes = Math.floor(wholeSeconds / 60);
+      const secondsPart = String(wholeSeconds % 60).padStart(2, '0');
+      return `${minutes}:${secondsPart}.${String(centiseconds % 100).padStart(2, '0')}`;
+    }
+
+    function stopEditorVideoPlayback() {
+      if (!activeEditorVideo) return;
+      activeEditorVideo.pause();
+      activeEditorVideo = null;
+      const button = document.getElementById('videoPlayToggleBtn');
+      if (button) {
+        button.textContent = 'Play';
+        button.setAttribute('aria-label', 'Play focused video');
+      }
+    }
+
+    function getFocusedVideoElement(ctx = getActiveSlotContext()) {
+      if (!ctx || ctx.slot.mediaType !== 'video') return null;
+      return document.querySelector(
+        `#carouselStrip video[data-block-id="${ctx.block.id}"][data-slot-key="${ctx.slot.key}"]`
+      );
+    }
+
+    function syncVideoEditorBar(ctx) {
+      const bar = document.getElementById('videoEditorBar');
+      const isFocusedVideo = Boolean(
+        ctx && ctx.slot.mediaType === 'video' && !state.previewMode && !state.organizeMode
+      );
+      bar.classList.toggle('hidden', !isFocusedVideo);
+      bar.classList.toggle('flex', isFocusedVideo);
+      if (!isFocusedVideo) return;
+
+      const slot = ctx.slot;
+      const video = getFocusedVideoElement(ctx);
+      const duration = slot.videoDuration || 0;
+      const trimStart = slot.trimStart || 0;
+      const trimEnd = slot.trimEnd || duration;
+      const currentTime = video && Number.isFinite(video.currentTime)
+        ? video.currentTime
+        : trimStart;
+      const scrubber = document.getElementById('videoScrubber');
+      scrubber.max = String(duration || 1);
+      scrubber.value = String(Math.max(0, Math.min(duration, currentTime)));
+      document.getElementById('videoCurrentTimeLabel').textContent = formatMediaTime(currentTime);
+      document.getElementById('videoDurationLabel').textContent = formatMediaTime(duration);
+      document.getElementById('videoTrimInLabel').textContent = formatMediaTime(trimStart);
+      document.getElementById('videoTrimOutLabel').textContent = formatMediaTime(trimEnd);
+
+      const playButton = document.getElementById('videoPlayToggleBtn');
+      const isPlaying = activeEditorVideo === video && video && !video.paused;
+      playButton.textContent = isPlaying ? 'Pause' : 'Play';
+      playButton.setAttribute('aria-label', `${isPlaying ? 'Pause' : 'Play'} focused video`);
+    }
+
     function updateInspectorHud() {
       const hud = document.getElementById('slotInspectorHud');
       const ctx = getActiveSlotContext();
       const organizeMode = state.organizeMode;
+
+      if (activeEditorVideo && (
+        state.previewMode ||
+        organizeMode ||
+        !ctx ||
+        ctx.block.id !== activeEditorVideo.dataset.blockId ||
+        ctx.slot.key !== activeEditorVideo.dataset.slotKey
+      )) {
+        stopEditorVideoPlayback();
+      }
+      syncVideoEditorBar(ctx);
 
       const photoScaleControls = document.getElementById('photoScaleControls');
       const photoRotationControls = document.getElementById('photoRotationControls');
@@ -2287,8 +2541,8 @@
         activeSlotContext.classList.remove('hidden');
         activeSlotContext.classList.add('flex');
         document.getElementById('activeSlotTitle').textContent = ctx && ctx.slot.objectUrl
-          ? 'Image selected • choose a destination or delete'
-          : 'Organise • select an image, then a destination';
+          ? 'Media selected • choose a destination or delete'
+          : 'Organise • select media, then a destination';
         photoScaleControls.classList.add('hidden');
         photoScaleControls.classList.remove('flex');
         photoRotationControls.classList.add('hidden');
@@ -2305,7 +2559,7 @@
         return;
       }
 
-      // Show HUD if slot has an image OR if it is Layout D's resizable overlay slot
+      // Show HUD if a slot has media OR if it is Layout D's resizable overlay slot
       const isOverlaySlot = Boolean(ctx && ctx.slotRect && ctx.slotRect.isOverlay);
       const hasPhoto = Boolean(ctx && ctx.slot && ctx.slot.objectUrl);
 
@@ -2323,7 +2577,7 @@
       replaceBtn.classList.remove('hidden');
       clearBtn.textContent = 'Clear';
 
-      // Photo Scale & Action Buttons visibility
+      // Shared scale and action controls apply to both images and videos.
       if (hasPhoto) {
         photoScaleControls.classList.remove('hidden');
         photoScaleControls.classList.add('flex');
@@ -2506,30 +2760,273 @@
       return blobs;
     }
 
-    function getExportPrefix() {
-      const el = document.getElementById('exportPrefixInput');
-      const clean = (el ? el.value : '').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
-      return clean || 'event_v1';
+    function getMp4RecorderType() {
+      if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) {
+        throw new Error('This browser does not support video export. Use a recent version of Safari or Chromium.');
+      }
+      const candidates = [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1.42E01E',
+        'video/mp4'
+      ];
+      const supportedType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+      if (!supportedType) {
+        throw new Error('This browser cannot encode MP4 video. Use a recent version of Safari or Chromium.');
+      }
+      return supportedType;
     }
 
-    function pad2(n) { return String(n).padStart(2, '0'); }
+    async function loadVideoForExport(slot) {
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.playsInline = true;
+      video.muted = false;
+
+      try {
+        const ready = new Promise((resolve, reject) => {
+          video.addEventListener('loadeddata', resolve, { once: true });
+          video.addEventListener('error', () => reject(new Error(
+            `Could not decode "${slot.fileName || 'video'}" for export.`
+          )), { once: true });
+        });
+        video.src = slot.objectUrl;
+        await ready;
+
+        const trimStart = Math.max(0, Math.min(slot.trimStart || 0, video.duration));
+        const trimEnd = Math.max(trimStart, Math.min(slot.trimEnd || video.duration, video.duration));
+        if (!Number.isFinite(video.duration) || trimEnd - trimStart < 0.1) {
+          throw new Error(`"${slot.fileName || 'Video'}" needs a trim range of at least 0.1 seconds.`);
+        }
+
+        if (Math.abs(video.currentTime - trimStart) > 0.01) {
+          await new Promise((resolve, reject) => {
+            video.addEventListener('seeked', resolve, { once: true });
+            video.addEventListener('error', reject, { once: true });
+            video.currentTime = trimStart;
+          });
+        }
+
+        return { video, trimStart, trimEnd };
+      } catch (error) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        throw error;
+      }
+    }
+
+    async function renderBlockToVideoBlobs(block) {
+      const mimeType = getMp4RecorderType();
+      const scale = state.exportScale;
+      const isPanorama = block.template === 'E';
+      const span = isPanorama ? 2 : 1;
+      const singleWidth = BASE_FRAME_WIDTH * scale;
+      const outputHeight = state.frameHeight * scale;
+      const slotRects = getTemplateSlotRects(block, state.frameHeight, state.slotGap)
+        .sort((a, b) => (a.zIndex || 1) - (b.zIndex || 1));
+      const mediaByKey = new Map();
+      const imagesByKey = new Map();
+      const videoSlots = slotRects
+        .map(slotRect => ({ slotRect, slot: block.slots[slotRect.key] }))
+        .filter(item => item.slot && item.slot.mediaType === 'video' && item.slot.objectUrl);
+      if (!videoSlots.length) throw new Error('No video media was found in this frame.');
+
+      let audioContext = null;
+      let audioDestination = null;
+      let animationFrame = 0;
+      const recorders = [];
+      const streams = [];
+
+      try {
+        if (typeof AudioContext === 'undefined') {
+          throw new Error('This browser does not support audio mixing for video export.');
+        }
+        audioContext = new AudioContext();
+        const resumeAudio = audioContext.resume();
+
+        for (const { slotRect, slot } of slotRects.map(slotRect => ({
+          slotRect,
+          slot: block.slots[slotRect.key]
+        }))) {
+          if (!slot || !slot.objectUrl) continue;
+          if (slot.mediaType === 'video') {
+            const loaded = await loadVideoForExport(slot);
+            mediaByKey.set(slotRect.key, loaded);
+          } else {
+            imagesByKey.set(slotRect.key, await ensureImageLoaded(slot.objectUrl));
+          }
+        }
+        await resumeAudio;
+
+        const videos = Array.from(mediaByKey.values());
+        const duration = Math.max(...videos.map(item => item.trimEnd - item.trimStart));
+        audioDestination = audioContext.createMediaStreamDestination();
+        const gainValue = 1 / Math.sqrt(videos.length);
+        videos.forEach(({ video }) => {
+          const source = audioContext.createMediaElementSource(video);
+          const gain = audioContext.createGain();
+          gain.gain.value = gainValue;
+          source.connect(gain);
+          gain.connect(audioDestination);
+        });
+
+        const canvases = Array.from({ length: span }, () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = singleWidth;
+          canvas.height = outputHeight;
+          return canvas;
+        });
+        const contexts = canvases.map(canvas => {
+          const ctx = canvas.getContext('2d', { colorSpace: 'srgb', alpha: false });
+          if (!ctx) throw new Error('Could not create a video export canvas.');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          return ctx;
+        });
+
+        const drawFrame = () => {
+          contexts.forEach((ctx, part) => {
+            ctx.fillStyle = block.bgColor || '#000000';
+            ctx.fillRect(0, 0, singleWidth, outputHeight);
+            ctx.save();
+            ctx.translate(-part * singleWidth, 0);
+
+            slotRects.forEach(slotRect => {
+              const slot = block.slots[slotRect.key];
+              if (!slot || !slot.objectUrl) return;
+              const media = mediaByKey.get(slotRect.key);
+              const source = media ? media.video : imagesByKey.get(slotRect.key);
+              if (!source || (media && source.readyState < HTMLMediaElement.HAVE_CURRENT_DATA)) return;
+              const metrics = computeSlotCoverMetrics(slot, slotRect);
+              if (!metrics) return;
+
+              const sx = slotRect.x * scale;
+              const sy = slotRect.y * scale;
+              const sw = slotRect.w * scale;
+              const sh = slotRect.h * scale;
+              if (slotRect.isOverlay && slot.overlayShadow) {
+                ctx.save();
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+                ctx.shadowBlur = 42 * scale;
+                ctx.shadowOffsetY = 18 * scale;
+                ctx.fillStyle = block.bgColor || '#000000';
+                ctx.fillRect(sx, sy, sw, sh);
+                ctx.restore();
+              }
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(sx, sy, sw, sh);
+              ctx.clip();
+              drawSlotImage(ctx, source, slotRect, slot, metrics, scale);
+              ctx.restore();
+
+              if (slotRect.isOverlay && slot.overlayBorder) {
+                ctx.save();
+                ctx.lineWidth = 12 * scale;
+                ctx.strokeStyle = block.bgColor || '#000000';
+                ctx.strokeRect(sx, sy, sw, sh);
+                ctx.restore();
+              }
+            });
+            ctx.restore();
+          });
+        };
+
+        videos.forEach(({ video, trimStart, trimEnd }) => {
+          if (trimEnd - trimStart < duration - 0.04) {
+            video.addEventListener('timeupdate', () => {
+              if (video.currentTime >= trimEnd - 0.04) video.currentTime = trimStart;
+            });
+          }
+        });
+
+        await Promise.all(videos.map(({ video }) => video.play()));
+        drawFrame();
+
+        const recordingFinished = new Promise((resolve, reject) => {
+          const blobs = new Array(canvases.length);
+          let stopped = 0;
+          canvases.forEach((canvas, index) => {
+            const stream = canvas.captureStream(30);
+            audioDestination.stream.getAudioTracks().forEach(track => stream.addTrack(track.clone()));
+            streams.push(stream);
+            const recorder = new MediaRecorder(stream, {
+              mimeType,
+              videoBitsPerSecond: 8_000_000 * scale * scale,
+              audioBitsPerSecond: 192_000
+            });
+            const chunks = [];
+            recorder.addEventListener('dataavailable', event => {
+              if (event.data.size) chunks.push(event.data);
+            });
+            recorder.addEventListener('error', event => {
+              reject(event.error || new Error('The browser failed while encoding the video.'));
+            }, { once: true });
+            recorder.addEventListener('stop', () => {
+              blobs[index] = new Blob(chunks, { type: recorder.mimeType || mimeType });
+              stopped += 1;
+              if (stopped === recorders.length) resolve(blobs);
+            }, { once: true });
+            recorders.push(recorder);
+          });
+
+          recorders.forEach(recorder => recorder.start(250));
+          const startTime = performance.now();
+          const drawAndFinish = () => {
+            drawFrame();
+            if ((performance.now() - startTime) / 1000 >= duration) {
+              videos.forEach(({ video }) => video.pause());
+              recorders.forEach(recorder => {
+                if (recorder.state !== 'inactive') recorder.stop();
+              });
+              return;
+            }
+            animationFrame = requestAnimationFrame(drawAndFinish);
+          };
+          animationFrame = requestAnimationFrame(drawAndFinish);
+        });
+
+        const blobs = await recordingFinished;
+        return blobs.map(blob => ({ blob, extension: 'mp4', mimeType: 'video/mp4' }));
+      } finally {
+        cancelAnimationFrame(animationFrame);
+        recorders.forEach(recorder => {
+          if (recorder.state !== 'inactive') recorder.stop();
+        });
+        streams.forEach(stream => stream.getTracks().forEach(track => track.stop()));
+        mediaByKey.forEach(({ video }) => {
+          video.pause();
+          video.removeAttribute('src');
+          video.load();
+        });
+        if (audioContext && audioContext.state !== 'closed') await audioContext.close();
+      }
+    }
 
     async function exportSequence(asZip = true) {
       try {
-        const prefix = getExportPrefix();
-        showToast('Rendering lossless sRGB PNG sequence...', true);
+        showToast('Rendering carousel frames...', true);
         const zip = asZip && window.JSZip ? new window.JSZip() : null;
         let frameCounter = 1;
         const galleryFrames = [];
 
         for (const block of state.blocks) {
-          const blobs = await renderBlockToCanvasBlobs(block);
-          for (const blob of blobs) {
-            const fileName = `${prefix}_${pad2(frameCounter)}.png`;
+          const hasVideo = Object.values(block.slots).some(slot =>
+            slot && slot.mediaType === 'video' && slot.objectUrl
+          );
+          const exports = hasVideo
+            ? await renderBlockToVideoBlobs(block)
+            : (await renderBlockToCanvasBlobs(block)).map(blob => ({
+                blob,
+                extension: 'png',
+                mimeType: 'image/png'
+              }));
+          for (const frame of exports) {
+            const fileName = `${String(frameCounter).padStart(2, '0')}_frame.${frame.extension}`;
             if (zip) {
-              zip.file(fileName, blob);
+              zip.file(fileName, frame.blob);
             } else {
-              galleryFrames.push({ blob, frameNum: frameCounter });
+              galleryFrames.push({ ...frame, frameNum: frameCounter });
             }
             frameCounter++;
           }
@@ -2547,7 +3044,7 @@
           openGalleryView(galleryFrames);
         }
 
-        showToast(`Exported ${frameCounter - 1} lossless PNG frames!`, false);
+        showToast(`Exported ${frameCounter - 1} carousel frames!`, false);
       } catch (err) {
         console.error(err);
         showToast('Export failed: ' + (err.message || 'Check console'), false);
@@ -2578,12 +3075,19 @@
         const url = URL.createObjectURL(f.blob);
         objectUrls.push(url);
         const frameLabel = String(f.frameNum).padStart(2, '0');
+        const fileName = `${frameLabel}_frame.${f.extension || 'png'}`;
+        const isVideo = f.extension === 'mp4';
+        const mediaHtml = isVideo
+          ? `<video src="${url}" controls playsinline preload="metadata" class="block w-full bg-black"></video>`
+          : `<img src="${url}" alt="Frame ${frameLabel}" loading="lazy" />`;
         return `
           <div class="gallery-item">
-            <img src="${url}" alt="Frame ${frameLabel}" loading="lazy" />
+            ${mediaHtml}
             <div class="gallery-label">
               <span class="frame-num">Frame ${frameLabel}</span>
-              <span class="frame-res">${outW}×${outH}px</span>
+              <a href="${url}" download="${fileName}" class="text-indigo-300 hover:text-indigo-200">
+                ${isVideo ? 'Save MP4' : `${outW}×${outH}px`}
+              </a>
             </div>
           </div>
         `;
@@ -2621,13 +3125,13 @@
               <svg class="w-4 h-4 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
               </svg>
-              <span><strong>iOS/iPadOS:</strong> Long-press any image → <strong class="text-indigo-300">"Add to Photos"</strong></span>
+              <span><strong>iOS/iPadOS:</strong> Save images or videos using the download link below each frame.</span>
             </div>
             <div class="flex items-center gap-2 text-sm text-zinc-300 mt-1.5">
               <svg class="w-4 h-4 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
               </svg>
-              <span><strong>Desktop:</strong> Right-click any image → <strong class="text-indigo-300">"Save Image As..."</strong></span>
+              <span><strong>Desktop:</strong> Use the download link below each frame to save the PNG or MP4.</span>
             </div>
           </div>
 
@@ -3247,12 +3751,83 @@
           ctx.slot.fileName = null;
           ctx.slot.naturalWidth = 0;
           ctx.slot.naturalHeight = 0;
+          ctx.slot.mediaType = null;
+          ctx.slot.videoDuration = 0;
+          ctx.slot.trimStart = 0;
+          ctx.slot.trimEnd = 0;
+          ctx.slot.videoPosterUrl = null;
           ctx.slot.zoom = 1.0;
           ctx.slot.panX = 0;
           ctx.slot.panY = 0;
           ctx.slot.rotation = 0;
           renderWorkspace();
           updateInspectorHud();
+        });
+      });
+
+      document.getElementById('videoPlayToggleBtn').addEventListener('click', () => {
+        const ctx = getActiveSlotContext();
+        const video = getFocusedVideoElement(ctx);
+        if (!video) return;
+        if (activeEditorVideo === video && !video.paused) {
+          stopEditorVideoPlayback();
+          syncVideoEditorBar(ctx);
+          return;
+        }
+
+        const trimStart = ctx.slot.trimStart || 0;
+        const trimEnd = ctx.slot.trimEnd || ctx.slot.videoDuration;
+        if (video.currentTime < trimStart || video.currentTime >= trimEnd) {
+          video.currentTime = trimStart;
+        }
+        video.muted = false;
+        activeEditorVideo = video;
+        video.play().then(() => syncVideoEditorBar(ctx)).catch(error => {
+          console.error(error);
+          activeEditorVideo = null;
+          syncVideoEditorBar(ctx);
+          showToast('Could not play this video in the editor.', false);
+        });
+        syncVideoEditorBar(ctx);
+      });
+
+      document.getElementById('videoScrubber').addEventListener('input', (e) => {
+        const ctx = getActiveSlotContext();
+        const video = getFocusedVideoElement(ctx);
+        if (!ctx || !video) return;
+        video.currentTime = Number(e.target.value) || 0;
+        document.getElementById('videoCurrentTimeLabel').textContent = formatMediaTime(video.currentTime);
+      });
+
+      document.getElementById('videoSetTrimInBtn').addEventListener('click', () => {
+        const ctx = getActiveSlotContext();
+        const video = getFocusedVideoElement(ctx);
+        if (!ctx || !video) return;
+        const trimStart = Math.max(0, Math.min(video.currentTime, ctx.slot.trimEnd - 0.1));
+        if (trimStart >= ctx.slot.trimEnd) {
+          showToast('Trim In must be before Trim Out.', false);
+          return;
+        }
+        runHistoryAction(() => {
+          ctx.slot.trimStart = trimStart;
+          if (video.currentTime < trimStart) video.currentTime = trimStart;
+          syncVideoEditorBar(ctx);
+        });
+      });
+
+      document.getElementById('videoSetTrimOutBtn').addEventListener('click', () => {
+        const ctx = getActiveSlotContext();
+        const video = getFocusedVideoElement(ctx);
+        if (!ctx || !video) return;
+        const trimOut = Math.min(ctx.slot.videoDuration, video.currentTime);
+        if (trimOut <= ctx.slot.trimStart + 0.1) {
+          showToast('Trim Out must be after Trim In.', false);
+          return;
+        }
+        runHistoryAction(() => {
+          ctx.slot.trimEnd = trimOut;
+          if (activeEditorVideo === video && video.currentTime >= trimOut) stopEditorVideoPlayback();
+          syncVideoEditorBar(ctx);
         });
       });
 
