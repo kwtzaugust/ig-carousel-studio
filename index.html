@@ -391,6 +391,11 @@
         </button>
 
         <div id="exportDropdownMenu" class="hidden absolute right-0 mt-2 w-56 bg-studio-900 border border-studio-700 rounded-xl shadow-2xl py-1.5 z-50">
+          <div class="px-3.5 pt-1.5 pb-2">
+            <label for="exportPrefixInput" class="block text-[10px] text-zinc-400 mb-1">File prefix</label>
+            <input id="exportPrefixInput" type="text" maxlength="30" value="event_v1" placeholder="event_v1" autocomplete="off" spellcheck="false" class="w-full px-2 py-1 rounded-md bg-studio-800 border border-studio-700 text-xs text-zinc-100 font-mono focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="mb-1 border-t border-studio-800"></div>
           <button id="exportZipOptionBtn" class="w-full px-3.5 py-2 text-left text-xs hover:bg-studio-800 flex items-center justify-between text-zinc-100 transition">
             <div>
               <div class="font-semibold">ZIP Archive (.zip)</div>
@@ -2501,8 +2506,17 @@
       return blobs;
     }
 
+    function getExportPrefix() {
+      const el = document.getElementById('exportPrefixInput');
+      const clean = (el ? el.value : '').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+      return clean || 'event_v1';
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
     async function exportSequence(asZip = true) {
       try {
+        const prefix = getExportPrefix();
         showToast('Rendering lossless sRGB PNG sequence...', true);
         const zip = asZip && window.JSZip ? new window.JSZip() : null;
         let frameCounter = 1;
@@ -2511,7 +2525,7 @@
         for (const block of state.blocks) {
           const blobs = await renderBlockToCanvasBlobs(block);
           for (const blob of blobs) {
-            const fileName = `${String(frameCounter).padStart(2, '0')}_frame.png`;
+            const fileName = `${prefix}_${pad2(frameCounter)}.png`;
             if (zip) {
               zip.file(fileName, blob);
             } else {
@@ -2526,8 +2540,9 @@
             type: 'blob',
             compression: 'STORE' // Zero compression for fastest lossless packaging
           });
-          const ratioTag = state.frameHeight === 1350 ? '4x5' : (state.frameHeight === 1440 ? '3x4' : '9x16');
-          triggerBlobDownload(zipBlob, `ig_carousel_${ratioTag}_${frameCounter - 1}frames.zip`);
+          const d = new Date();
+          const stamp = `${pad2(d.getFullYear() % 100)}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
+          triggerBlobDownload(zipBlob, `${prefix}_${frameCounter - 1}frames_${stamp}.zip`);
         } else if (galleryFrames.length > 0) {
           openGalleryView(galleryFrames);
         }

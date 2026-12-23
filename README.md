@@ -26,7 +26,7 @@ For offline/local use, download the `index.html` file and open it with any brows
 - Undo and redo edits with the toolbar buttons or keyboard shortcuts.
 - Use **Guide** for a step-by-step introduction to layouts, frame ordering, image placement, rotation, Organise, and export.
 - Choose 4:5, 3:4, or 9:16 frames, 1× or 2× resolution, matte gaps, colors, and borders.
-- Export all frames as a numbered PNG ZIP or open a gallery to save images individually.
+- Export all frames as a numbered PNG ZIP (custom file prefix, timestamped) or open a gallery to save images individually.
 
 ## Recommended workflow
 
