@@ -3003,8 +3003,17 @@
       }
     }
 
+    function getExportPrefix() {
+      const el = document.getElementById('exportPrefixInput');
+      const clean = (el ? el.value : '').trim().replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+      return clean || 'event_v1';
+    }
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
     async function exportSequence(asZip = true) {
       try {
+        const prefix = getExportPrefix();
         showToast('Rendering carousel frames...', true);
         const zip = asZip && window.JSZip ? new window.JSZip() : null;
         let frameCounter = 1;
@@ -3022,7 +3031,7 @@
                 mimeType: 'image/png'
               }));
           for (const frame of exports) {
-            const fileName = `${String(frameCounter).padStart(2, '0')}_frame.${frame.extension}`;
+            const fileName = `${prefix}_${pad2(frameCounter)}.${frame.extension}`;
             if (zip) {
               zip.file(fileName, frame.blob);
             } else {
